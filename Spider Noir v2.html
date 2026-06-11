@@ -1,0 +1,1529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spider Noir - The Shadow in the Web</title>
+    <style>
+        :root {
+            --noir-black: #0a0a0a;
+            --noir-dark: #111111;
+            --noir-charcoal: #1a1a1a;
+            --noir-gray: #2c2c2c;
+            --noir-silver: #8a8a8a;
+            --noir-light: #b0b0b0;
+            --noir-cream: #d4cfc7;
+            --noir-white: #e8e4dd;
+            --noir-red: #c42020;
+            --noir-red-dark: #8b0000;
+            --noir-red-glow: #ff2020;
+            --noir-gold: #8b7332;
+            --noir-gold-light: #c4a44a;
+            --art-deco-line: rgba(180, 160, 120, 0.3);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Georgia', 'Times New Roman', serif;
+            background-color: var(--noir-black);
+            color: var(--noir-cream);
+            overflow-x: hidden;
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
+            cursor: default;
+        }
+
+        /* ============ CANVAS RAIN ============ */
+        #rain-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 999;
+            opacity: 0.55;
+        }
+
+        /* ============ FILM GRAIN OVERLAY ============ */
+        .film-grain {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 998;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23grain)' opacity='0.06'/%3E%3C/svg%3E");
+            background-size: 180px 180px;
+            animation: grainShift 0.15s steps(3) infinite;
+        }
+
+        @keyframes grainShift {
+            0%,
+            100% {
+                background-position: 0 0;
+            }
+            33% {
+                background-position: -30px -20px;
+            }
+            66% {
+                background-position: 15px 25px;
+            }
+        }
+
+        /* ============ VIGNETTE ============ */
+        .vignette {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 997;
+            background: radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.75) 100%);
+        }
+
+        /* ============ NAVIGATION ============ */
+        nav {
+            position: fixed;
+            top: 0;
+            width: 100%;
+            z-index: 1000;
+            padding: 1.2rem 3rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: linear-gradient(180deg, rgba(10, 10, 10, 0.95) 40%, rgba(10, 10, 10, 0) 100%);
+            transition: all 0.4s ease;
+        }
+
+        nav.scrolled {
+            background: rgba(10, 10, 10, 0.97);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.7);
+            padding: 0.8rem 3rem;
+            border-bottom: 1px solid rgba(140, 120, 80, 0.2);
+        }
+
+        .nav-logo {
+            display: flex;
+            align-items: center;
+            gap: 0.7rem;
+            text-decoration: none;
+        }
+
+        .nav-logo .spider-icon {
+            width: 40px;
+            height: 40px;
+            position: relative;
+        }
+
+        .nav-logo .spider-icon svg {
+            width: 100%;
+            height: 100%;
+        }
+
+        .nav-logo .logo-text {
+            font-family: 'Georgia', serif;
+            font-size: 1.5rem;
+            font-weight: bold;
+            letter-spacing: 0.15em;
+            color: var(--noir-white);
+            text-transform: uppercase;
+            text-shadow: 0 0 20px rgba(200, 30, 30, 0.5);
+        }
+        .nav-logo .logo-text span {
+            color: var(--noir-red);
+        }
+
+        .nav-links {
+            display: flex;
+            list-style: none;
+            gap: 2.5rem;
+            align-items: center;
+        }
+
+        .nav-links a {
+            text-decoration: none;
+            color: var(--noir-silver);
+            font-family: 'Georgia', serif;
+            font-size: 0.85rem;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            transition: all 0.3s ease;
+            position: relative;
+            padding: 0.3rem 0;
+        }
+
+        .nav-links a::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            width: 0;
+            height: 1px;
+            background: var(--noir-red);
+            transition: width 0.35s ease;
+            box-shadow: 0 0 8px var(--noir-red-glow);
+        }
+
+        .nav-links a:hover {
+            color: var(--noir-white);
+            text-shadow: 0 0 15px rgba(255, 200, 180, 0.4);
+        }
+        .nav-links a:hover::after {
+            width: 100%;
+        }
+
+        .nav-cta {
+            border: 1px solid var(--noir-red-dark);
+            padding: 0.55rem 1.4rem !important;
+            background: transparent;
+            transition: all 0.4s ease !important;
+            letter-spacing: 0.15em !important;
+        }
+        .nav-cta:hover {
+            background: var(--noir-red-dark) !important;
+            box-shadow: 0 0 25px rgba(180, 20, 20, 0.5) !important;
+            color: #fff !important;
+        }
+        .nav-cta::after {
+            display: none !important;
+        }
+
+        /* Mobile menu toggle */
+        .menu-toggle {
+            display: none;
+            flex-direction: column;
+            gap: 5px;
+            cursor: pointer;
+            z-index: 1001;
+            padding: 5px;
+        }
+        .menu-toggle span {
+            width: 26px;
+            height: 2px;
+            background: var(--noir-cream);
+            transition: all 0.3s ease;
+            border-radius: 1px;
+        }
+        .menu-toggle.active span:nth-child(1) {
+            transform: rotate(45deg) translate(5px, 5px);
+        }
+        .menu-toggle.active span:nth-child(2) {
+            opacity: 0;
+        }
+        .menu-toggle.active span:nth-child(3) {
+            transform: rotate(-45deg) translate(5px, -5px);
+        }
+
+        /* ============ HERO SECTION ============ */
+        .hero {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            padding: 8rem 3rem 4rem;
+            overflow: hidden;
+        }
+
+        .hero-bg-pattern {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            background:
+                radial-gradient(circle at 25% 30%, rgba(180, 30, 30, 0.06) 0%, transparent 50%),
+                radial-gradient(circle at 70% 60%, rgba(140, 110, 60, 0.05) 0%, transparent 40%),
+                radial-gradient(circle at 50% 80%, rgba(30, 30, 30, 0.8) 0%, transparent 60%);
+        }
+
+        /* Art deco lines */
+        .hero-bg-pattern::before {
+            content: '';
+            position: absolute;
+            top: 15%;
+            left: 5%;
+            width: 90%;
+            height: 70%;
+            border: 1px solid rgba(140, 120, 80, 0.08);
+            border-radius: 2px;
+            pointer-events: none;
+        }
+        .hero-bg-pattern::after {
+            content: '';
+            position: absolute;
+            top: 12%;
+            left: 8%;
+            width: 84%;
+            height: 76%;
+            border: 1px solid rgba(140, 120, 80, 0.05);
+            border-radius: 2px;
+            pointer-events: none;
+        }
+
+        /* Spotlight */
+        .spotlight {
+            position: absolute;
+            top: -20%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 600px;
+            height: 800px;
+            background: radial-gradient(ellipse at center,
+                    rgba(200, 180, 140, 0.04) 0%,
+                    rgba(180, 140, 100, 0.02) 30%,
+                    transparent 65%);
+            pointer-events: none;
+            z-index: 1;
+            animation: spotlightSway 8s ease-in-out infinite;
+        }
+        @keyframes spotlightSway {
+            0%,
+            100% {
+                transform: translateX(-50%) rotate(-2deg);
+            }
+            25% {
+                transform: translateX(-48%) rotate(1deg);
+            }
+            50% {
+                transform: translateX(-52%) rotate(3deg);
+            }
+            75% {
+                transform: translateX(-49%) rotate(-1deg);
+            }
+        }
+
+        .hero-content {
+            position: relative;
+            z-index: 2;
+            max-width: 1200px;
+            width: 100%;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 3rem;
+            align-items: center;
+        }
+
+        .hero-text {
+            position: relative;
+        }
+
+        .hero-tag {
+            font-family: 'Georgia', serif;
+            font-size: 0.75rem;
+            letter-spacing: 0.35em;
+            color: var(--noir-gold-light);
+            text-transform: uppercase;
+            margin-bottom: 1rem;
+            display: block;
+            text-shadow: 0 0 10px rgba(180, 150, 100, 0.4);
+        }
+
+        .hero-text h1 {
+            font-family: 'Georgia', 'Times New Roman', serif;
+            font-size: 5.5rem;
+            font-weight: 900;
+            line-height: 0.95;
+            letter-spacing: 0.03em;
+            color: var(--noir-white);
+            text-shadow:
+                0 0 60px rgba(180, 20, 20, 0.5),
+                0 4px 8px rgba(0, 0, 0, 0.8),
+                0 0 2px rgba(255, 255, 255, 0.3);
+            margin-bottom: 0.3rem;
+            text-transform: uppercase;
+        }
+        .hero-text h1 .red-accent {
+            color: var(--noir-red);
+            text-shadow:
+                0 0 70px rgba(220, 30, 30, 0.7),
+                0 0 120px rgba(200, 20, 20, 0.4),
+                0 4px 8px rgba(0, 0, 0, 0.9);
+            display: block;
+            font-size: 6.5rem;
+            margin-top: -0.2rem;
+        }
+
+        .hero-divider {
+            width: 80px;
+            height: 3px;
+            background: var(--noir-red);
+            margin: 1.5rem 0;
+            box-shadow: 0 0 20px var(--noir-red-glow);
+            position: relative;
+        }
+        .hero-divider::after {
+            content: '';
+            position: absolute;
+            top: -4px;
+            right: -30px;
+            width: 30px;
+            height: 1px;
+            background: var(--noir-gold-light);
+        }
+
+        .hero-subtitle {
+            font-family: 'Georgia', serif;
+            font-size: 1.2rem;
+            color: var(--noir-silver);
+            letter-spacing: 0.08em;
+            margin-bottom: 2rem;
+            font-style: italic;
+            max-width: 400px;
+            text-shadow: 0 0 8px rgba(0, 0, 0, 0.6);
+        }
+
+        .hero-buttons {
+            display: flex;
+            gap: 1.2rem;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 0.8rem 2rem;
+            font-family: 'Georgia', serif;
+            font-size: 0.85rem;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            text-decoration: none;
+            cursor: pointer;
+            transition: all 0.4s ease;
+            position: relative;
+            overflow: hidden;
+            border: none;
+            display: inline-block;
+        }
+
+        .btn-primary {
+            background: var(--noir-red-dark);
+            color: #fff;
+            border: 2px solid var(--noir-red-dark);
+            box-shadow: 0 0 30px rgba(180, 20, 20, 0.35);
+        }
+        .btn-primary:hover {
+            background: #a01010;
+            box-shadow: 0 0 50px rgba(220, 30, 30, 0.6);
+            transform: translateY(-2px);
+            color: #fff;
+        }
+
+        .btn-outline {
+            background: transparent;
+            color: var(--noir-cream);
+            border: 2px solid rgba(180, 160, 130, 0.4);
+        }
+        .btn-outline:hover {
+            border-color: var(--noir-gold-light);
+            box-shadow: 0 0 25px rgba(180, 150, 100, 0.3);
+            color: #fff;
+            transform: translateY(-2px);
+        }
+
+        /* Hero visual */
+        .hero-visual {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .hero-visual .spider-emblem {
+            width: 320px;
+            height: 320px;
+            position: relative;
+            animation: floatEmblem 6s ease-in-out infinite;
+        }
+        @keyframes floatEmblem {
+            0%,
+            100% {
+                transform: translateY(0) rotate(0deg);
+            }
+            30% {
+                transform: translateY(-15px) rotate(0.5deg);
+            }
+            60% {
+                transform: translateY(-5px) rotate(-0.5deg);
+            }
+        }
+
+        .emblem-ring {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            border-radius: 50%;
+            border: 2px solid rgba(180, 140, 100, 0.25);
+            animation: ringPulse 3s ease-in-out infinite;
+        }
+        .ring-1 {
+            width: 300px;
+            height: 300px;
+            animation-delay: 0s;
+        }
+        .ring-2 {
+            width: 350px;
+            height: 350px;
+            animation-delay: 0.5s;
+            border-color: rgba(180, 140, 100, 0.12);
+        }
+        .ring-3 {
+            width: 400px;
+            height: 400px;
+            animation-delay: 1s;
+            border-color: rgba(200, 40, 40, 0.1);
+        }
+        @keyframes ringPulse {
+            0%,
+            100% {
+                transform: translate(-50%, -50%) scale(1);
+                opacity: 0.6;
+            }
+            50% {
+                transform: translate(-50%, -50%) scale(1.06);
+                opacity: 1;
+            }
+        }
+
+        .hero-visual .spider-silhouette {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 180px;
+            height: 180px;
+            z-index: 2;
+        }
+        .hero-visual .spider-silhouette svg {
+            width: 100%;
+            height: 100%;
+            filter: drop-shadow(0 0 40px rgba(200, 20, 20, 0.5)) drop-shadow(0 0 10px rgba(0, 0, 0, 0.9));
+        }
+
+        /* ============ SCROLL INDICATOR ============ */
+        .scroll-indicator {
+            position: absolute;
+            bottom: 2.5rem;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 5;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.5rem;
+            animation: bounceDown 2s ease-in-out infinite;
+        }
+        @keyframes bounceDown {
+            0%,
+            100% {
+                transform: translateX(-50%) translateY(0);
+            }
+            50% {
+                transform: translateX(-50%) translateY(12px);
+            }
+        }
+        .scroll-indicator span {
+            font-size: 0.6rem;
+            letter-spacing: 0.3em;
+            color: var(--noir-silver);
+            text-transform: uppercase;
+        }
+        .scroll-indicator .arrow-down {
+            width: 24px;
+            height: 24px;
+            border-right: 1px solid var(--noir-gold-light);
+            border-bottom: 1px solid var(--noir-gold-light);
+            transform: rotate(45deg);
+            opacity: 0.6;
+        }
+
+        /* ============ SECTION STYLES ============ */
+        section {
+            position: relative;
+            z-index: 2;
+            padding: 6rem 3rem;
+        }
+
+        .section-header {
+            text-align: center;
+            margin-bottom: 4rem;
+            position: relative;
+        }
+        .section-tag {
+            font-size: 0.7rem;
+            letter-spacing: 0.4em;
+            color: var(--noir-gold-light);
+            text-transform: uppercase;
+            display: block;
+            margin-bottom: 0.8rem;
+        }
+        .section-title {
+            font-family: 'Georgia', serif;
+            font-size: 3rem;
+            font-weight: 900;
+            letter-spacing: 0.05em;
+            color: var(--noir-white);
+            text-shadow: 0 0 30px rgba(180, 20, 20, 0.3);
+            text-transform: uppercase;
+            position: relative;
+            display: inline-block;
+        }
+        .section-title::after {
+            content: '';
+            position: absolute;
+            bottom: -12px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 60px;
+            height: 2px;
+            background: var(--noir-red);
+            box-shadow: 0 0 15px var(--noir-red-glow);
+        }
+
+        /* ============ ORIGIN SECTION ============ */
+        .origin-section {
+            background: linear-gradient(180deg, var(--noir-black) 0%, #0d0d0d 40%, var(--noir-black) 100%);
+            position: relative;
+        }
+        .origin-section::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background:
+                repeating-linear-gradient(0deg,
+                    transparent,
+                    transparent 2px,
+                    rgba(255, 255, 255, 0.003) 2px,
+                    rgba(255, 255, 255, 0.003) 4px);
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .origin-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4rem;
+            max-width: 1100px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 2;
+            align-items: center;
+        }
+
+        .origin-image-placeholder {
+            aspect-ratio: 3/4;
+            background: linear-gradient(135deg, #1a1a1a 0%, #0f0f0f 50%, #1a1a1a 100%);
+            border: 1px solid rgba(140, 120, 80, 0.2);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+        }
+        .origin-image-placeholder::before {
+            content: '';
+            position: absolute;
+            inset: 8px;
+            border: 1px solid rgba(180, 150, 120, 0.3);
+            z-index: 2;
+            pointer-events: none;
+        }
+        .origin-image-placeholder .inner-glow {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 70%;
+            height: 60%;
+            background: radial-gradient(ellipse, rgba(180, 30, 30, 0.1) 0%, transparent 70%);
+            z-index: 1;
+        }
+        .origin-image-placeholder .figure-text {
+            z-index: 3;
+            text-align: center;
+            font-family: 'Georgia', serif;
+            font-size: 5rem;
+            color: rgba(200, 180, 150, 0.15);
+            font-weight: 900;
+            letter-spacing: 0.1em;
+            user-select: none;
+        }
+
+        .origin-text h3 {
+            font-family: 'Georgia', serif;
+            font-size: 2.2rem;
+            color: var(--noir-white);
+            margin-bottom: 1.5rem;
+            letter-spacing: 0.04em;
+            text-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+        }
+        .origin-text p {
+            color: var(--noir-silver);
+            margin-bottom: 1.2rem;
+            font-size: 1rem;
+            line-height: 1.8;
+            text-shadow: 0 0 6px rgba(0, 0, 0, 0.4);
+        }
+        .origin-text .highlight {
+            color: var(--noir-red);
+            font-weight: bold;
+        }
+
+        .quote-block {
+            border-left: 3px solid var(--noir-red);
+            padding: 1rem 1.5rem;
+            margin: 2rem 0;
+            background: rgba(20, 20, 20, 0.5);
+            font-style: italic;
+            color: var(--noir-cream);
+            font-size: 1.1rem;
+            letter-spacing: 0.03em;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.3);
+            position: relative;
+        }
+        .quote-block::before {
+            content: '"';
+            position: absolute;
+            top: -15px;
+            left: 10px;
+            font-size: 4rem;
+            color: rgba(200, 30, 30, 0.2);
+            font-family: 'Georgia', serif;
+            line-height: 1;
+        }
+
+        /* ============ GALLERY / ROGUES SECTION ============ */
+        .rogues-section {
+            background: var(--noir-dark);
+            position: relative;
+        }
+        .rogues-section::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 200px;
+            background: linear-gradient(0deg, var(--noir-black) 0%, transparent 100%);
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        .rogues-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1.5rem;
+            max-width: 1100px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 3;
+        }
+
+        .rogue-card {
+            background: linear-gradient(180deg, #161616 0%, #0d0d0d 100%);
+            border: 1px solid rgba(100, 90, 70, 0.2);
+            padding: 2rem;
+            text-align: center;
+            transition: all 0.5s ease;
+            position: relative;
+            overflow: hidden;
+            cursor: pointer;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+        }
+        .rogue-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 2px;
+            background: var(--noir-red);
+            transition: left 0.5s ease;
+            box-shadow: 0 0 15px var(--noir-red-glow);
+        }
+        .rogue-card:hover::before {
+            left: 0;
+        }
+        .rogue-card:hover {
+            transform: translateY(-8px);
+            border-color: rgba(180, 140, 100, 0.4);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7), 0 0 40px rgba(180, 20, 20, 0.1);
+        }
+        .rogue-card .card-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            filter: grayscale(0.7);
+            transition: all 0.4s ease;
+            display: block;
+        }
+        .rogue-card:hover .card-icon {
+            filter: grayscale(0);
+            transform: scale(1.1);
+        }
+        .rogue-card h4 {
+            font-family: 'Georgia', serif;
+            font-size: 1.3rem;
+            color: var(--noir-white);
+            letter-spacing: 0.08em;
+            margin-bottom: 0.6rem;
+            text-transform: uppercase;
+        }
+        .rogue-card p {
+            font-size: 0.85rem;
+            color: var(--noir-silver);
+            line-height: 1.6;
+        }
+        .rogue-card .card-stripe {
+            width: 30px;
+            height: 3px;
+            background: var(--noir-gold-light);
+            margin: 1rem auto;
+            transition: all 0.4s ease;
+            opacity: 0.5;
+        }
+        .rogue-card:hover .card-stripe {
+            width: 50px;
+            opacity: 1;
+            background: var(--noir-red);
+            box-shadow: 0 0 12px var(--noir-red-glow);
+        }
+
+        /* ============ WEB PATTERN DIVIDER ============ */
+        .web-divider {
+            height: 120px;
+            position: relative;
+            overflow: hidden;
+            background: var(--noir-black);
+            z-index: 1;
+        }
+        .web-divider svg {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            opacity: 0.06;
+        }
+
+        /* ============ NEWSPAPER / PRESS SECTION ============ */
+        .press-section {
+            background: var(--noir-black);
+            position: relative;
+        }
+        .press-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 2rem;
+            max-width: 1000px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 2;
+        }
+        .press-item {
+            background: #111;
+            border: 1px solid rgba(140, 120, 80, 0.15);
+            padding: 2rem 2.5rem;
+            position: relative;
+            transition: all 0.4s ease;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
+        }
+        .press-item:hover {
+            border-color: rgba(200, 160, 120, 0.35);
+            box-shadow: 0 15px 45px rgba(0, 0, 0, 0.7);
+        }
+        .press-item .press-date {
+            font-size: 0.7rem;
+            letter-spacing: 0.3em;
+            color: var(--noir-gold-light);
+            text-transform: uppercase;
+            margin-bottom: 0.5rem;
+            display: block;
+        }
+        .press-item h4 {
+            font-family: 'Georgia', serif;
+            font-size: 1.6rem;
+            color: var(--noir-white);
+            letter-spacing: 0.03em;
+            margin-bottom: 0.8rem;
+            line-height: 1.2;
+        }
+        .press-item p {
+            color: var(--noir-silver);
+            font-size: 0.9rem;
+            line-height: 1.7;
+        }
+        .press-item .read-more {
+            display: inline-block;
+            margin-top: 1rem;
+            color: var(--noir-red);
+            text-decoration: none;
+            font-size: 0.8rem;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            transition: all 0.3s ease;
+            border-bottom: 1px solid transparent;
+            padding-bottom: 2px;
+        }
+        .press-item .read-more:hover {
+            border-bottom-color: var(--noir-red);
+            text-shadow: 0 0 10px rgba(200, 30, 30, 0.5);
+        }
+
+        /* ============ CTA BANNER ============ */
+        .cta-banner {
+            background: linear-gradient(180deg, #0d0d0d 0%, #111 50%, #0d0d0d 100%);
+            text-align: center;
+            padding: 5rem 3rem;
+            position: relative;
+            overflow: hidden;
+            border-top: 1px solid rgba(140, 120, 80, 0.15);
+            border-bottom: 1px solid rgba(140, 120, 80, 0.15);
+        }
+        .cta-banner::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 500px;
+            height: 300px;
+            background: radial-gradient(ellipse, rgba(180, 30, 30, 0.04) 0%, transparent 70%);
+            pointer-events: none;
+        }
+        .cta-banner h2 {
+            font-family: 'Georgia', serif;
+            font-size: 3rem;
+            color: var(--noir-white);
+            letter-spacing: 0.05em;
+            margin-bottom: 1rem;
+            text-shadow: 0 0 40px rgba(180, 20, 20, 0.3);
+            position: relative;
+            z-index: 1;
+        }
+        .cta-banner p {
+            color: var(--noir-silver);
+            margin-bottom: 2rem;
+            position: relative;
+            z-index: 1;
+            font-size: 1.1rem;
+            letter-spacing: 0.05em;
+        }
+        .cta-banner .btn {
+            position: relative;
+            z-index: 1;
+        }
+
+        /* ============ FOOTER ============ */
+        footer {
+            background: #080808;
+            padding: 4rem 3rem 2rem;
+            position: relative;
+            z-index: 2;
+            border-top: 1px solid rgba(100, 90, 70, 0.2);
+        }
+        .footer-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr 1fr;
+            gap: 2rem;
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+        .footer-col h5 {
+            font-family: 'Georgia', serif;
+            color: var(--noir-white);
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            font-size: 0.85rem;
+            margin-bottom: 1.5rem;
+        }
+        .footer-col p,
+        .footer-col a {
+            color: var(--noir-silver);
+            font-size: 0.8rem;
+            line-height: 2;
+            text-decoration: none;
+            display: block;
+            transition: color 0.3s ease;
+        }
+        .footer-col a:hover {
+            color: var(--noir-red);
+        }
+        .footer-bottom {
+            max-width: 1100px;
+            margin: 2rem auto 0;
+            padding-top: 2rem;
+            border-top: 1px solid rgba(100, 90, 70, 0.15);
+            text-align: center;
+            font-size: 0.7rem;
+            color: var(--noir-silver);
+            letter-spacing: 0.15em;
+        }
+        .footer-spider {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            vertical-align: middle;
+            margin: 0 5px;
+            opacity: 0.5;
+        }
+
+        /* ============ RESPONSIVE ============ */
+        @media (max-width: 1024px) {
+            .hero-content {
+                grid-template-columns: 1fr;
+                text-align: center;
+            }
+            .hero-text h1 {
+                font-size: 3.5rem;
+            }
+            .hero-text h1 .red-accent {
+                font-size: 4rem;
+            }
+            .hero-subtitle {
+                max-width: 100%;
+                margin: 0 auto 2rem;
+            }
+            .hero-buttons {
+                justify-content: center;
+            }
+            .hero-divider {
+                margin: 1.5rem auto;
+            }
+            .hero-visual {
+                order: -1;
+            }
+            .hero-visual .spider-emblem {
+                width: 200px;
+                height: 200px;
+            }
+            .ring-1 {
+                width: 190px;
+                height: 190px;
+            }
+            .ring-2 {
+                width: 230px;
+                height: 230px;
+            }
+            .ring-3 {
+                width: 270px;
+                height: 270px;
+            }
+            .hero-visual .spider-silhouette {
+                width: 110px;
+                height: 110px;
+            }
+            .origin-grid {
+                grid-template-columns: 1fr;
+                gap: 2rem;
+            }
+            .rogues-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+            .press-grid {
+                grid-template-columns: 1fr;
+            }
+            .footer-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+            nav {
+                padding: 1rem 1.5rem;
+            }
+            .nav-links {
+                gap: 1.2rem;
+            }
+            .nav-links a {
+                font-size: 0.7rem;
+                letter-spacing: 0.1em;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .menu-toggle {
+                display: flex;
+            }
+            .nav-links {
+                position: fixed;
+                top: 0;
+                right: -100%;
+                width: 260px;
+                height: 100vh;
+                background: rgba(10, 10, 10, 0.98);
+                flex-direction: column;
+                padding: 5rem 2rem;
+                gap: 2rem;
+                transition: right 0.4s ease;
+                border-left: 1px solid rgba(140, 120, 80, 0.2);
+                z-index: 1000;
+            }
+            .nav-links.active {
+                right: 0;
+            }
+            .nav-links a {
+                font-size: 0.9rem;
+            }
+            .hero {
+                padding: 6rem 1.5rem 3rem;
+            }
+            .hero-text h1 {
+                font-size: 2.8rem;
+            }
+            .hero-text h1 .red-accent {
+                font-size: 3.2rem;
+            }
+            section {
+                padding: 3rem 1.5rem;
+            }
+            .section-title {
+                font-size: 2rem;
+            }
+            .rogues-grid {
+                grid-template-columns: 1fr;
+            }
+            .cta-banner h2 {
+                font-size: 2rem;
+            }
+            .footer-grid {
+                grid-template-columns: 1fr;
+                text-align: center;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Rain Canvas -->
+    <canvas id="rain-canvas"></canvas>
+
+    <!-- Film Grain -->
+    <div class="film-grain"></div>
+
+    <!-- Vignette -->
+    <div class="vignette"></div>
+
+    <!-- Navigation -->
+    <nav id="navbar">
+        <a href="#" class="nav-logo">
+            <div class="spider-icon">
+                <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="20" cy="20" r="18" stroke="rgba(200,180,150,0.6)" stroke-width="1.5" fill="none"/>
+                    <circle cx="20" cy="20" r="8" stroke="rgba(200,40,40,0.5)" stroke-width="1" fill="none"/>
+                    <line x1="20" y1="2" x2="20" y2="12" stroke="rgba(200,180,150,0.5)" stroke-width="1"/>
+                    <line x1="20" y1="28" x2="20" y2="38" stroke="rgba(200,180,150,0.5)" stroke-width="1"/>
+                    <line x1="2" y1="20" x2="12" y2="20" stroke="rgba(200,180,150,0.5)" stroke-width="1"/>
+                    <line x1="28" y1="20" x2="38" y2="20" stroke="rgba(200,180,150,0.5)" stroke-width="1"/>
+                    <line x1="7" y1="7" x2="14" y2="14" stroke="rgba(200,180,150,0.4)" stroke-width="0.8"/>
+                    <line x1="26" y1="26" x2="33" y2="33" stroke="rgba(200,180,150,0.4)" stroke-width="0.8"/>
+                    <line x1="33" y1="7" x2="26" y2="14" stroke="rgba(200,180,150,0.4)" stroke-width="0.8"/>
+                    <line x1="14" y1="26" x2="7" y2="33" stroke="rgba(200,180,150,0.4)" stroke-width="0.8"/>
+                    <circle cx="20" cy="20" r="3" fill="rgba(200,40,40,0.7)"/>
+                </svg>
+            </div>
+            <span class="logo-text">Spider<span>Noir</span></span>
+        </a>
+        <ul class="nav-links" id="navLinks">
+            <li><a href="#origin">The Origin</a></li>
+            <li><a href="#rogues">Rogues</a></li>
+            <li><a href="#press">Press</a></li>
+            <li><a href="#cta" class="nav-cta">Join the Hunt</a></li>
+        </ul>
+        <div class="menu-toggle" id="menuToggle">
+            <span></span><span></span><span></span>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="hero" id="home">
+        <div class="hero-bg-pattern"></div>
+        <div class="spotlight"></div>
+        <div class="hero-content">
+            <div class="hero-text">
+                <span class="hero-tag">✦ 1933 · New York City ✦</span>
+                <h1>The Shadow<br><span class="red-accent">Spider</span></h1>
+                <div class="hero-divider"></div>
+                <p class="hero-subtitle">
+                    In a city drowning in corruption, one man walks the line between justice and vengeance.
+                    The night is his ally. Fear is his weapon.
+                </p>
+                <div class="hero-buttons">
+                    <a href="#origin" class="btn btn-primary">Uncover the Truth</a>
+                    <a href="#rogues" class="btn btn-outline">The Underworld</a>
+                </div>
+            </div>
+            <div class="hero-visual">
+                <div class="spider-emblem">
+                    <div class="emblem-ring ring-1"></div>
+                    <div class="emblem-ring ring-2"></div>
+                    <div class="emblem-ring ring-3"></div>
+                    <div class="spider-silhouette">
+                        <svg viewBox="0 0 180 180" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <ellipse cx="90" cy="55" rx="30" ry="28" stroke="rgba(220,200,180,0.7)" stroke-width="2.5" fill="none"/>
+                            <path d="M60 55 Q30 20 15 10" stroke="rgba(220,200,180,0.5)" stroke-width="2" fill="none"/>
+                            <path d="M120 55 Q150 20 165 10" stroke="rgba(220,200,180,0.5)" stroke-width="2" fill="none"/>
+                            <path d="M75 80 L55 140 L40 170" stroke="rgba(220,200,180,0.5)" stroke-width="2.2" fill="none"/>
+                            <path d="M105 80 L125 140 L140 170" stroke="rgba(220,200,180,0.5)" stroke-width="2.2" fill="none"/>
+                            <path d="M90 80 L90 145 L90 172" stroke="rgba(220,200,180,0.4)" stroke-width="1.8" fill="none"/>
+                            <path d="M65 95 L35 120 L20 135" stroke="rgba(220,200,180,0.35)" stroke-width="1.5" fill="none"/>
+                            <path d="M115 95 L145 120 L160 135" stroke="rgba(220,200,180,0.35)" stroke-width="1.5" fill="none"/>
+                            <circle cx="90" cy="45" r="10" stroke="rgba(220,40,40,0.6)" stroke-width="1.5" fill="none"/>
+                            <circle cx="90" cy="45" r="4" fill="rgba(220,40,40,0.5)"/>
+                            <path d="M75 40 L60 28" stroke="rgba(200,180,150,0.4)" stroke-width="1.2"/>
+                            <path d="M105 40 L120 28" stroke="rgba(200,180,150,0.4)" stroke-width="1.2"/>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="scroll-indicator">
+            <span>Scroll</span>
+            <div class="arrow-down"></div>
+        </div>
+    </section>
+
+    <!-- Origin Section -->
+    <section class="origin-section" id="origin">
+        <div class="section-header">
+            <span class="section-tag">✦ The Beginning ✦</span>
+            <h2 class="section-title">A Man Born of Shadows</h2>
+        </div>
+        <div class="origin-grid">
+            <div class="origin-image-placeholder">
+                <div class="inner-glow"></div>
+                <div class="figure-text">?</div>
+            </div>
+            <div class="origin-text">
+                <h3>Not All Heroes<br>Wear Capes of Light</h3>
+                <p>
+                    The year is <span class="highlight">1933</span>. The Great Depression has its grip on America,
+                    and New York City festers with organized crime, political corruption, and desperate souls.
+                    In the shadows of this urban abyss, an unlikely figure emerges.
+                </p>
+                <p>
+                    A <span class="highlight">private investigator</span> with a mysterious past, armed with
+                    extraordinary abilities and an unyielding moral compass. He doesn't seek fame or glory —
+                    only justice for those the system has abandoned.
+                </p>
+                <div class="quote-block">
+                    The city doesn't need another cop. It doesn't need another politician.
+                    It needs someone willing to walk into the dark — and come back with the truth.
+                </div>
+                <p>
+                    By day, he works the cases nobody else will touch. By night, he becomes something
+                    <span class="highlight">far more dangerous</span> — a predator of predators,
+                    a spider weaving an intricate web through the criminal underworld.
+                </p>
+                <a href="#rogues" class="btn btn-outline" style="margin-top: 1rem;">Meet His Enemies</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Web Divider -->
+    <div class="web-divider">
+        <svg viewBox="0 0 1200 120" preserveAspectRatio="none">
+            <path d="M0 60 L300 10 L600 90 L900 20 L1200 70 L1200 120 L0 120 Z" fill="rgba(180,140,100,0.08)"/>
+            <path d="M0 80 L250 30 L500 100 L750 15 L1000 85 L1200 50 L1200 120 L0 120 Z" fill="rgba(200,40,40,0.04)"/>
+        </svg>
+    </div>
+
+    <!-- Rogues Section -->
+    <section class="rogues-section" id="rogues">
+        <div class="section-header">
+            <span class="section-tag">✦ The Underworld ✦</span>
+            <h2 class="section-title">Enemies in the Dark</h2>
+        </div>
+        <div class="rogues-grid">
+            <div class="rogue-card">
+                <span class="card-icon">🕴️</span>
+                <h4>The Kingpin</h4>
+                <div class="card-stripe"></div>
+                <p>A ruthless crime lord who controls half the city from his tower of greed. He sees the Spider as a threat to his empire — and he doesn't tolerate threats.</p>
+            </div>
+            <div class="rogue-card">
+                <span class="card-icon">🎭</span>
+                <h4>The Marionette</h4>
+                <div class="card-stripe"></div>
+                <p>A deranged puppet master who pulls strings from the shadows, turning innocent citizens into unwitting pawns in his twisted theatrical games.</p>
+            </div>
+            <div class="rogue-card">
+                <span class="card-icon">💀</span>
+                <h4>Razor Crest</h4>
+                <div class="card-stripe"></div>
+                <p>A scarred enforcer with a personal vendetta. His blades are said to be sharp enough to cut through steel — and through the Spider's web.</p>
+            </div>
+            <div class="rogue-card">
+                <span class="card-icon">🌫️</span>
+                <h4>The Wraith</h4>
+                <div class="card-stripe"></div>
+                <p>A phantom-like figure who moves through the city's fog unseen. Some say he's not even human — just a myth. The Spider knows better.</p>
+            </div>
+            <div class="rogue-card">
+                <span class="card-icon">🕯️</span>
+                <h4>Madame Candle</h4>
+                <div class="card-stripe"></div>
+                <p>A seductive and dangerous information broker who trades secrets like currency. Her loyalty shifts with the wind — and her flames burn all who trust her.</p>
+            </div>
+            <div class="rogue-card">
+                <span class="card-icon">⛓️</span>
+                <h4>The Warden</h4>
+                <div class="card-stripe"></div>
+                <p>A corrupt prison industrialist who profits from human misery. He builds cages — and he's determined to put the Spider in one permanently.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Press Section -->
+    <section class="press-section" id="press">
+        <div class="section-header">
+            <span class="section-tag">✦ The Daily Bugle ✦</span>
+            <h2 class="section-title">City in Fear</h2>
+        </div>
+        <div class="press-grid">
+            <div class="press-item">
+                <span class="press-date">October 12, 1933</span>
+                <h4>Mysterious Vigilante Foils Bank Heist</h4>
+                <p>Witnesses report a shadowy figure descending from the rafters at First National Bank late last night, single-handedly subduing six armed robbers before vanishing into the fog. Police have no comment.</p>
+                <a href="#" class="read-more">Read Full Story →</a>
+            </div>
+            <div class="press-item">
+                <span class="press-date">November 3, 1933</span>
+                <h4>Kingpin's Warehouse Burned to the Ground</h4>
+                <p>A waterfront warehouse reportedly owned by the notorious crime lord known as "Kingpin" was destroyed in a blaze early Sunday morning. Sources whisper of a lone figure seen on the rooftops.</p>
+                <a href="#" class="read-more">Read Full Story →</a>
+            </div>
+            <div class="press-item">
+                <span class="press-date">December 19, 1933</span>
+                <h4>Who Is the "Spider of Noir"?</h4>
+                <p>Rumors swirl through every borough. Some call him a hero. Others, a menace. One thing is certain — the mysterious figure known only as the Spider has changed the city forever.</p>
+                <a href="#" class="read-more">Read Full Story →</a>
+            </div>
+            <div class="press-item">
+                <span class="press-date">January 7, 1934</span>
+                <h4>Corruption Exposed: Mayor's Aide Arrested</h4>
+                <p>In a stunning development, evidence delivered anonymously to the Bugle has led to the arrest of three high-ranking city officials on charges of racketeering and conspiracy.</p>
+                <a href="#" class="read-more">Read Full Story →</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- CTA Banner -->
+    <section class="cta-banner" id="cta">
+        <h2>The Night Needs a Hunter</h2>
+        <p>In a world of gray morals and darker deeds, one truth remains — justice doesn't sleep.</p>
+        <a href="#home" class="btn btn-primary">Return to the Shadows</a>
+    </section>
+
+    <!-- Footer -->
+    <footer>
+        <div class="footer-grid">
+            <div class="footer-col">
+                <h5>Spider Noir</h5>
+                <p>The shadow that watches over the city. Neither hero nor villain — simply necessary.</p>
+                <p style="margin-top:0.5rem;font-style:italic;color:rgba(200,180,150,0.5);">"In the darkest corners, even a single thread of hope can catch the light."</p>
+            </div>
+            <div class="footer-col">
+                <h5>Navigate</h5>
+                <a href="#home">Home</a>
+                <a href="#origin">The Origin</a>
+                <a href="#rogues">Rogues Gallery</a>
+                <a href="#press">City Press</a>
+            </div>
+            <div class="footer-col">
+                <h5>Allies</h5>
+                <a href="#">The Agency</a>
+                <a href="#">Underground Network</a>
+                <a href="#">Informants</a>
+                <a href="#">Safe Houses</a>
+            </div>
+            <div class="footer-col">
+                <h5>Contact</h5>
+                <a href="#">Leave a Tip</a>
+                <a href="#">Report Corruption</a>
+                <a href="#">Emergency Signal</a>
+                <a href="#">Anonymous Drop</a>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>&copy; 1934 Spider Noir. All rights reserved in the shadows.
+                <svg class="footer-spider" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="8" stroke="rgba(200,40,40,0.5)" stroke-width="1"/><circle cx="10" cy="10" r="2" fill="rgba(200,40,40,0.4)"/></svg>
+                Made in the dark corners of New York City.
+            </p>
+        </div>
+    </footer>
+
+    <script>
+        // ============ RAIN CANVAS ============
+        const canvas = document.getElementById('rain-canvas');
+        const ctx = canvas.getContext('2d');
+
+        let drops = [];
+        const MAX_DROPS = 180;
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        resizeCanvas();
+        window.addEventListener('resize', () => {
+            resizeCanvas();
+            // Reinitialize drops for new canvas size
+            initDrops();
+        });
+
+        function initDrops() {
+            drops = [];
+            for (let i = 0; i < MAX_DROPS; i++) {
+                drops.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height - canvas.height,
+                    speed: 8 + Math.random() * 18,
+                    length: 12 + Math.random() * 35,
+                    opacity: 0.08 + Math.random() * 0.22,
+                    width: 0.4 + Math.random() * 1.2,
+                    wind: -1.5 + Math.random() * 3,
+                });
+            }
+        }
+        initDrops();
+
+        function animateRain() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            drops.forEach(drop => {
+                ctx.beginPath();
+                ctx.moveTo(drop.x, drop.y);
+                ctx.lineTo(drop.x + drop.wind, drop.y + drop.length);
+                ctx.strokeStyle = `rgba(180,190,200,${drop.opacity})`;
+                ctx.lineWidth = drop.width;
+                ctx.lineCap = 'round';
+                ctx.stroke();
+
+                // Move drop
+                drop.y += drop.speed;
+                drop.x += drop.wind * 0.3;
+
+                // Reset if off screen
+                if (drop.y > canvas.height + 40) {
+                    drop.y = -40 - Math.random() * 100;
+                    drop.x = Math.random() * canvas.width;
+                }
+                if (drop.x > canvas.width + 50) drop.x = -30;
+                if (drop.x < -50) drop.x = canvas.width + 30;
+            });
+
+            requestAnimationFrame(animateRain);
+        }
+        animateRain();
+
+        // ============ NAVIGATION SCROLL EFFECT ============
+        const navbar = document.getElementById('navbar');
+        window.addEventListener('scroll', () => {
+            if (window.scrollY > 60) {
+                navbar.classList.add('scrolled');
+            } else {
+                navbar.classList.remove('scrolled');
+            }
+        });
+
+        // ============ MOBILE MENU TOGGLE ============
+        const menuToggle = document.getElementById('menuToggle');
+        const navLinks = document.getElementById('navLinks');
+        menuToggle.addEventListener('click', () => {
+            menuToggle.classList.toggle('active');
+            navLinks.classList.toggle('active');
+        });
+        // Close menu on link click
+        navLinks.querySelectorAll('a').forEach(link => {
+            link.addEventListener('click', () => {
+                menuToggle.classList.remove('active');
+                navLinks.classList.remove('active');
+            });
+        });
+
+        // ============ SMOOTH SCROLL FOR ALL ANCHOR LINKS ============
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function(e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            });
+        });
+
+        // ============ PARALLAX SUBTLE EFFECT ON HERO ============
+        const heroVisual = document.querySelector('.hero-visual .spider-emblem');
+        const spotlight = document.querySelector('.spotlight');
+        window.addEventListener('mousemove', (e) => {
+            const x = (e.clientX / window.innerWidth - 0.5) * 20;
+            const y = (e.clientY / window.innerHeight - 0.5) * 20;
+            if (heroVisual) {
+                heroVisual.style.transform = `translate(${x * 0.3}px, ${y * 0.3}px)`;
+            }
+            if (spotlight && window.innerWidth > 768) {
+                spotlight.style.transform = `translate(calc(-50% + ${x * 1.5}px), ${y * 0.5}px)`;
+            }
+        });
+
+        // ============ REVEAL ON SCROLL (simple) ============
+        const revealElements = document.querySelectorAll(
+            '.rogue-card, .press-item, .origin-text, .origin-image-placeholder');
+        const observerOptions = { threshold: 0.15, rootMargin: '0px 0px -50px 0px' };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.style.opacity = '1';
+                    entry.target.style.transform = 'translateY(0)';
+                    entry.target.style.transition = 'all 0.7s ease-out';
+                }
+            });
+        }, observerOptions);
+
+        revealElements.forEach(el => {
+            el.style.opacity = '0';
+            el.style.transform = 'translateY(30px)';
+            observer.observe(el);
+        });
+
+        // ============ INITIAL LOAD STAGGER ============
+        window.addEventListener('load', () => {
+            document.querySelector('.hero-text').style.opacity = '0';
+            document.querySelector('.hero-text').style.transform = 'translateY(20px)';
+            document.querySelector('.hero-visual').style.opacity = '0';
+            document.querySelector('.hero-visual').style.transform = 'translateY(20px)';
+
+            setTimeout(() => {
+                document.querySelector('.hero-text').style.transition = 'all 1s ease-out';
+                document.querySelector('.hero-text').style.opacity = '1';
+                document.querySelector('.hero-text').style.transform = 'translateY(0)';
+            }, 200);
+
+            setTimeout(() => {
+                document.querySelector('.hero-visual').style.transition = 'all 1s ease-out';
+                document.querySelector('.hero-visual').style.opacity = '1';
+                document.querySelector('.hero-visual').style.transform = 'translateY(0)';
+            }, 500);
+        });
+
+        console.log('%c🕷️ Spider Noir %cwatches from the shadows.',
+            'color:#c42020;font-size:1.5rem;font-weight:bold;',
+            'color:#b0b0b0;');
+        console.log('%c"The night is my canvas. Fear is my brush."',
+            'color:#d4cfc7;font-style:italic;');
+    </script>
+</body>
+</html>
