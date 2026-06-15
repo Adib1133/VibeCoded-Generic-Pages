@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Forza Horizon — The Open Road Awaits</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,300;0,400;0,600;0,700;0,800;0,900;1,700;1,900&family=Barlow:wght@300;400;500;600&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --black:#0C0C0E;--asphalt:#13141A;--panel:#1A1C24;
+  --amber:#FF6B1A;--amber-dim:#99400E;
+  --cyan:#00E5FF;--cyan-dim:#007A8A;
+  --magenta:#FF2D78;--chrome:#C8D0DC;--mist:#8A909E;--white:#F0F2F5;
+}
+html{scroll-behavior:smooth}
+body{background:var(--black);color:var(--chrome);font-family:'Barlow',sans-serif;overflow-x:hidden}
+*{cursor:none!important}
+
+/* CURSOR */
+#cur{position:fixed;z-index:9999;pointer-events:none;width:12px;height:12px;background:var(--amber);border-radius:50%;transform:translate(-50%,-50%);transition:transform .08s,background .2s;mix-blend-mode:screen;top:0;left:0}
+#cur-trail{position:fixed;z-index:9998;pointer-events:none;width:36px;height:36px;border:1px solid rgba(255,107,26,.4);border-radius:50%;transform:translate(-50%,-50%);transition:left .12s ease,top .12s ease;top:0;left:0}
+
+/* LOADER */
+#loader{position:fixed;inset:0;z-index:9000;background:var(--black);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:32px;transition:opacity .9s ease,visibility .9s ease}
+#loader.gone{opacity:0;visibility:hidden;pointer-events:none}
+.load-logo{font-family:'Barlow Condensed',sans-serif;font-size:clamp(44px,8vw,80px);font-weight:900;letter-spacing:-1px;color:var(--white)}
+.load-logo span{color:var(--amber)}
+.load-track{width:260px;height:2px;background:rgba(255,255,255,.08);position:relative;overflow:hidden;border-radius:2px}
+.load-track-fill{position:absolute;top:0;left:0;height:100%;width:0%;background:linear-gradient(90deg,var(--amber),var(--cyan));border-radius:2px;transition:width .05s linear}
+.load-sub{font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:4px;color:var(--mist);text-transform:uppercase}
+
+/* NAV */
+nav{position:fixed;top:0;left:0;right:0;z-index:800;display:flex;align-items:center;justify-content:space-between;padding:24px 60px;transition:all .4s ease}
+nav.solid{background:rgba(12,12,14,.96);backdrop-filter:blur(20px);border-bottom:1px solid rgba(255,107,26,.15);padding:16px 60px}
+.nav-logo{font-family:'Barlow Condensed',sans-serif;font-size:22px;font-weight:900;letter-spacing:1px;color:var(--white);text-decoration:none}
+.nav-logo em{color:var(--amber);font-style:normal}
+.nav-links{display:flex;gap:36px;list-style:none}
+.nav-links a{font-family:'Barlow Condensed',sans-serif;font-size:13px;font-weight:700;letter-spacing:2px;color:var(--mist);text-decoration:none;text-transform:uppercase;transition:color .25s;position:relative}
+.nav-links a::after{content:'';position:absolute;bottom:-4px;left:0;right:0;height:2px;background:var(--amber);transform:scaleX(0);transform-origin:left;transition:transform .3s ease}
+.nav-links a:hover{color:var(--white)}
+.nav-links a:hover::after{transform:scaleX(1)}
+.nav-btn{font-family:'Barlow Condensed',sans-serif;font-size:13px;font-weight:700;letter-spacing:2px;color:var(--black);background:var(--amber);border:none;padding:10px 24px;text-transform:uppercase;text-decoration:none;clip-path:polygon(6px 0%,100% 0%,calc(100% - 6px) 100%,0% 100%);transition:background .25s,transform .2s}
+.nav-btn:hover{background:var(--cyan);transform:scale(1.04)}
+
+/* HERO */
+#hero{position:relative;height:100vh;min-height:700px;display:flex;align-items:center;overflow:hidden}
+#hero-canvas{position:absolute;inset:0;width:100%;height:100%}
+.hero-inner{position:relative;z-index:10;padding:0 60px;max-width:900px}
+.hero-badge{display:inline-flex;align-items:center;gap:10px;font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:3px;color:var(--cyan);text-transform:uppercase;margin-bottom:24px;opacity:0;animation:riseUp .8s ease .4s forwards}
+.hero-badge::before{content:'';width:32px;height:1px;background:var(--cyan)}
+.hero-h1{font-family:'Barlow Condensed',sans-serif;font-size:clamp(64px,11vw,150px);font-weight:900;line-height:.88;letter-spacing:-2px;color:var(--white);opacity:0;animation:riseUp .9s cubic-bezier(.16,1,.3,1) .7s forwards}
+.hero-h1 .amber{color:var(--amber)}
+.hero-h1 .outline{-webkit-text-stroke:2px rgba(255,255,255,.22);color:transparent}
+.hero-sub{font-size:clamp(15px,2vw,19px);font-weight:300;color:var(--mist);line-height:1.7;max-width:440px;margin-top:24px;opacity:0;animation:riseUp .8s ease 1s forwards}
+.hero-ctas{display:flex;gap:16px;margin-top:40px;opacity:0;animation:riseUp .8s ease 1.3s forwards}
+.btn-blaze{font-family:'Barlow Condensed',sans-serif;font-size:14px;font-weight:800;letter-spacing:3px;color:var(--black);background:linear-gradient(135deg,var(--amber),#FF9A3C);border:none;padding:16px 36px;text-decoration:none;text-transform:uppercase;clip-path:polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%);position:relative;overflow:hidden;transition:transform .25s}
+.btn-blaze::after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,var(--cyan),#00B8CC);opacity:0;transition:opacity .3s}
+.btn-blaze:hover{transform:translateY(-3px)}
+.btn-blaze:hover::after{opacity:1}
+.btn-blaze span{position:relative;z-index:1}
+.btn-ghost{font-family:'Barlow Condensed',sans-serif;font-size:14px;font-weight:700;letter-spacing:3px;color:var(--chrome);background:transparent;border:1px solid rgba(200,208,220,.25);padding:16px 36px;text-decoration:none;text-transform:uppercase;clip-path:polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%);transition:all .3s}
+.btn-ghost:hover{color:var(--cyan);border-color:var(--cyan);background:rgba(0,229,255,.06)}
+
+/* SPEEDOMETER HUD */
+#speedo-hud{position:absolute;bottom:50px;right:60px;z-index:20;opacity:0;animation:riseUp .8s ease 1.8s forwards}
+#speedo-canvas{display:block}
+.speedo-label{font-family:'Share Tech Mono',monospace;font-size:9px;letter-spacing:3px;color:var(--amber);text-transform:uppercase;text-align:center;margin-top:4px}
+
+/* SCROLL INDICATOR */
+.hero-scroll{position:absolute;bottom:40px;left:60px;z-index:20;display:flex;flex-direction:column;align-items:flex-start;gap:6px;opacity:0;animation:riseUp .8s ease 2s forwards}
+.hero-scroll span{font-family:'Share Tech Mono',monospace;font-size:9px;letter-spacing:4px;color:var(--mist);text-transform:uppercase}
+.scroll-pip{width:1px;height:60px;background:linear-gradient(to bottom,var(--amber),transparent);animation:pipPulse 2s ease-in-out infinite}
+@keyframes pipPulse{0%,100%{opacity:.3}50%{opacity:1}}
+@keyframes riseUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+
+/* RIBBON */
+.ribbon{background:linear-gradient(90deg,var(--amber),var(--magenta),var(--cyan),var(--amber));background-size:300% 100%;animation:ribbonFlow 6s linear infinite;padding:13px 0;overflow:hidden;white-space:nowrap}
+@keyframes ribbonFlow{0%{background-position:0% 0%}100%{background-position:300% 0%}}
+.ribbon-inner{display:inline-flex;animation:ribbonScroll 22s linear infinite}
+@keyframes ribbonScroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.ribbon-item{font-family:'Barlow Condensed',sans-serif;font-size:13px;font-weight:800;letter-spacing:4px;color:var(--black);text-transform:uppercase;padding:0 40px;flex-shrink:0}
+
+/* SECTION COMMONS */
+.sec-eye{font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:4px;color:var(--amber);text-transform:uppercase;margin-bottom:12px;display:flex;align-items:center;gap:12px}
+.sec-eye::after{content:'';flex:0 0 40px;height:1px;background:var(--amber-dim)}
+.sec-h2{font-family:'Barlow Condensed',sans-serif;font-size:clamp(36px,6vw,72px);font-weight:900;line-height:.92;letter-spacing:-1px;color:var(--white)}
+.sec-body{font-size:16px;font-weight:300;line-height:1.8;color:var(--mist)}
+
+/* LOCATIONS */
+#locations{padding:100px 0;background:var(--black);overflow:hidden}
+.loc-head{padding:0 60px;margin-bottom:60px;display:flex;justify-content:space-between;align-items:flex-end;gap:40px}
+.loc-grid{display:grid;grid-template-columns:1.4fr 1fr 1fr;grid-template-rows:300px 300px;gap:3px}
+.loc-card{position:relative;overflow:hidden;transform-style:preserve-3d;transition:transform .5s cubic-bezier(.16,1,.3,1),box-shadow .5s}
+.loc-card:hover{transform:scale(1.025);z-index:10;box-shadow:0 20px 60px rgba(0,0,0,.7)}
+.loc-card:nth-child(1){grid-row:span 2}
+.loc-bg{position:absolute;inset:0;background-size:cover;background-position:center;transition:transform .6s ease}
+.loc-card:hover .loc-bg{transform:scale(1.06)}
+.loc-overlay{position:absolute;inset:0;background:linear-gradient(180deg,rgba(12,12,14,0) 25%,rgba(12,12,14,.95) 100%);transition:background .4s}
+.loc-card:hover .loc-overlay{background:linear-gradient(180deg,rgba(12,12,14,.05) 0%,rgba(12,12,14,.88) 100%)}
+.loc-info{position:absolute;bottom:0;left:0;right:0;padding:28px}
+.loc-game{font-family:'Share Tech Mono',monospace;font-size:9px;letter-spacing:3px;color:var(--amber);text-transform:uppercase;margin-bottom:6px}
+.loc-name{font-family:'Barlow Condensed',sans-serif;font-size:clamp(22px,3.5vw,42px);font-weight:900;color:var(--white);line-height:1;margin-bottom:8px}
+.loc-desc{font-size:13px;font-weight:300;color:var(--mist);line-height:1.6;max-height:0;overflow:hidden;transition:max-height .4s ease;font-style:italic}
+.loc-card:hover .loc-desc{max-height:60px}
+.loc-tag{position:absolute;top:20px;right:20px;font-family:'Barlow Condensed',sans-serif;font-size:11px;font-weight:800;letter-spacing:2px;background:var(--amber);color:var(--black);padding:3px 10px;text-transform:uppercase;clip-path:polygon(4px 0%,100% 0%,calc(100% - 4px) 100%,0% 100%)}
+
+/* CARS */
+#cars{padding:120px 60px;background:var(--asphalt)}
+.cars-head{max-width:600px;margin-bottom:70px}
+.cars-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.car-card{background:var(--panel);border:1px solid rgba(255,255,255,.05);overflow:hidden;transition:all .4s cubic-bezier(.16,1,.3,1);transform-style:preserve-3d;position:relative}
+.car-card:hover{border-color:var(--amber);transform:translateY(-10px);box-shadow:0 30px 60px rgba(0,0,0,.5),0 0 40px rgba(255,107,26,.15)}
+.car-visual{height:200px;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.car-glow{position:absolute;inset:0;transition:opacity .4s}
+.car-card:hover .car-glow{opacity:1!important}
+.car-svg{position:relative;z-index:1;width:100%;padding:20px}
+.car-data{padding:24px;border-top:1px solid rgba(255,255,255,.05)}
+.car-make{font-family:'Share Tech Mono',monospace;font-size:9px;letter-spacing:3px;color:var(--mist);text-transform:uppercase;margin-bottom:4px}
+.car-name{font-family:'Barlow Condensed',sans-serif;font-size:22px;font-weight:800;color:var(--white);letter-spacing:.5px;margin-bottom:16px}
+.car-specs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.spec-block{text-align:center}
+.spec-val{font-family:'Barlow Condensed',sans-serif;font-size:22px;font-weight:700;color:var(--amber);line-height:1}
+.spec-key{font-family:'Share Tech Mono',monospace;font-size:8px;letter-spacing:2px;color:var(--mist);text-transform:uppercase;margin-top:2px}
+.car-bar{margin-top:16px;height:2px;background:rgba(255,255,255,.06);position:relative;overflow:hidden}
+.car-bar-fill{position:absolute;top:0;left:0;height:100%;background:linear-gradient(90deg,var(--amber),var(--cyan));transform:scaleX(0);transform-origin:left;transition:transform .6s cubic-bezier(.16,1,.3,1) .2s}
+.car-card:hover .car-bar-fill{transform:scaleX(1)}
+
+/* FESTIVAL */
+#festival{padding:160px 60px;position:relative;overflow:hidden;background:var(--black)}
+#festival-canvas{position:absolute;inset:0;width:100%;height:100%}
+.festival-inner{position:relative;z-index:1;display:grid;grid-template-columns:1fr 1fr;gap:80px;align-items:center;max-width:1100px;margin:0 auto}
+.festival-left .sec-h2{font-size:clamp(44px,7vw,90px)}
+.festival-left .sec-h2 .line2{color:var(--amber)}
+.festival-left .sec-body{margin-top:20px}
+.festival-features{margin-top:40px;display:flex;flex-direction:column;gap:16px}
+.feat{display:flex;align-items:center;gap:16px;padding:16px 20px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);transition:all .3s ease}
+.feat:hover{border-color:rgba(255,107,26,.4);background:rgba(255,107,26,.05);transform:translateX(8px)}
+.feat-icon{width:40px;height:40px;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:rgba(255,107,26,.12);border:1px solid rgba(255,107,26,.3)}
+.feat-icon svg{width:20px;height:20px}
+.feat-text h4{font-family:'Barlow Condensed',sans-serif;font-size:16px;font-weight:700;letter-spacing:.5px;color:var(--white);margin-bottom:2px}
+.feat-text p{font-size:13px;font-weight:300;color:var(--mist)}
+.festival-right{display:flex;align-items:center;justify-content:center}
+#dial-canvas{display:block;max-width:100%;height:auto}
+
+/* STATS */
+#stats-band{padding:80px 60px;background:linear-gradient(135deg,rgba(255,107,26,.07),rgba(0,229,255,.05),rgba(255,45,120,.05));border-top:1px solid rgba(255,107,26,.15);border-bottom:1px solid rgba(0,229,255,.1)}
+.stats-grid{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:2px}
+.stat-cell{padding:40px 30px;text-align:center;background:rgba(12,12,14,.5);border:1px solid rgba(255,255,255,.04);transition:all .4s ease}
+.stat-cell:hover{background:rgba(255,107,26,.06);border-color:rgba(255,107,26,.3)}
+.stat-n{font-family:'Barlow Condensed',sans-serif;font-size:clamp(40px,6vw,70px);font-weight:900;line-height:1;background:linear-gradient(135deg,var(--amber),var(--cyan));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.stat-l{font-family:'Barlow Condensed',sans-serif;font-size:13px;font-weight:600;letter-spacing:3px;color:var(--mist);text-transform:uppercase;margin-top:6px}
+
+/* SEASONS */
+#seasons{padding:120px 60px;background:var(--asphalt);overflow:hidden}
+.seasons-head{text-align:center;margin-bottom:70px}
+.seasons-head .sec-eye{justify-content:center}
+.seasons-head .sec-eye::before{content:'';flex:0 0 40px;height:1px;background:var(--amber-dim)}
+.seasons-head .sec-eye::after{display:none}
+.seasons-grid{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.season-card{padding:32px 24px;position:relative;overflow:hidden;border:1px solid rgba(255,255,255,.05);background:var(--panel);transition:all .4s cubic-bezier(.16,1,.3,1)}
+.season-card:hover{transform:translateY(-8px);border-color:rgba(255,255,255,.15)}
+.season-icon{margin-bottom:20px}
+.season-name{font-family:'Barlow Condensed',sans-serif;font-size:28px;font-weight:800;letter-spacing:.5px;margin-bottom:10px;line-height:1}
+.season-body{font-size:13px;font-weight:300;color:var(--mist);line-height:1.7}
+.season-card::before{content:'';position:absolute;bottom:0;left:0;right:0;height:3px;transform:scaleX(0);transform-origin:left;transition:transform .4s ease}
+.season-card:hover::before{transform:scaleX(1)}
+.season-spring::before{background:linear-gradient(90deg,#4CAF50,#8BC34A)}
+.season-summer::before{background:linear-gradient(90deg,var(--amber),#FFD700)}
+.season-autumn::before{background:linear-gradient(90deg,#FF6B35,#E91E63)}
+.season-winter::before{background:linear-gradient(90deg,var(--cyan),#7C4DFF)}
+.season-spring .season-name{color:#6FCF97}
+.season-summer .season-name{color:var(--amber)}
+.season-autumn .season-name{color:#EB5757}
+.season-winter .season-name{color:var(--cyan)}
+
+/* QUOTE */
+#bigquote{padding:140px 60px;text-align:center;position:relative;overflow:hidden;background:var(--black)}
+.bq-bg{position:absolute;inset:0;background:radial-gradient(ellipse 60% 60% at 50% 50%,rgba(255,107,26,.07) 0%,transparent 70%)}
+.bq-text{font-family:'Barlow Condensed',sans-serif;font-size:clamp(30px,5.5vw,72px);font-weight:900;line-height:.95;letter-spacing:-1px;color:var(--white);max-width:1000px;margin:0 auto;position:relative;z-index:1}
+.bq-text .hl-a{color:var(--amber)}
+.bq-text .hl-c{color:var(--cyan)}
+.bq-text .hl-m{color:var(--magenta)}
+.bq-attr{font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:4px;color:var(--mist);margin-top:36px;text-transform:uppercase;position:relative;z-index:1}
+
+/* FOOTER */
+footer{background:var(--asphalt);border-top:1px solid rgba(255,107,26,.12);padding:80px 60px 40px}
+.footer-grid{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:60px;padding-bottom:60px;border-bottom:1px solid rgba(255,255,255,.05)}
+.footer-brand h3{font-family:'Barlow Condensed',sans-serif;font-size:28px;font-weight:900;color:var(--white);margin-bottom:12px}
+.footer-brand h3 em{color:var(--amber);font-style:normal}
+.footer-brand p{font-size:13px;font-weight:300;color:var(--mist);line-height:1.7}
+.footer-col h4{font-family:'Barlow Condensed',sans-serif;font-size:13px;font-weight:800;letter-spacing:3px;color:var(--amber);text-transform:uppercase;margin-bottom:20px}
+.footer-col ul{list-style:none}
+.footer-col li{font-size:13px;font-weight:300;color:var(--mist);margin-bottom:10px;transition:color .25s}
+.footer-col li:hover{color:var(--white)}
+.footer-bottom{max-width:1100px;margin:30px auto 0;display:flex;justify-content:space-between;align-items:center}
+.footer-copy{font-family:'Share Tech Mono',monospace;font-size:9px;letter-spacing:3px;color:rgba(255,255,255,.2);text-transform:uppercase}
+.footer-tagline{font-family:'Barlow Condensed',sans-serif;font-size:14px;font-weight:700;letter-spacing:1px;color:rgba(255,107,26,.4);text-transform:uppercase}
+
+/* REVEAL */
+.rv{opacity:0;transform:translateY(36px);transition:opacity .8s ease,transform .8s cubic-bezier(.16,1,.3,1)}
+.rv.on{opacity:1;transform:translateY(0)}
+.rv-l{opacity:0;transform:translateX(-36px);transition:opacity .8s ease,transform .8s cubic-bezier(.16,1,.3,1)}
+.rv-l.on{opacity:1;transform:translateX(0)}
+.rv-r{opacity:0;transform:translateX(36px);transition:opacity .8s ease,transform .8s cubic-bezier(.16,1,.3,1)}
+.rv-r.on{opacity:1;transform:translateX(0)}
+
+@media(max-width:900px){
+  nav{padding:16px 24px}
+  .nav-links,.nav-btn{display:none}
+  .hero-inner{padding:0 24px}
+  #speedo-hud{display:none}
+  .hero-scroll{left:24px}
+  .loc-head{padding:0 24px;flex-direction:column;align-items:flex-start}
+  .loc-grid{grid-template-columns:1fr;grid-template-rows:auto}
+  .loc-card:nth-child(1){grid-row:auto}
+  .loc-card{min-height:260px}
+  #cars,#festival,#seasons,#bigquote,#stats-band{padding:60px 24px}
+  .cars-grid,.seasons-grid{grid-template-columns:1fr 1fr}
+  .stats-grid{grid-template-columns:1fr 1fr}
+  .festival-inner{grid-template-columns:1fr}
+  .footer-grid{grid-template-columns:1fr;gap:32px;padding:0 24px 40px}
+  .footer-bottom{padding:0 24px;flex-direction:column;gap:12px;text-align:center}
+  footer{padding:60px 0 40px}
+}
+</style>
+</head>
+<body>
+
+<div id="cur"></div>
+<div id="cur-trail"></div>
+
+<!-- LOADER -->
+<div id="loader">
+  <div class="load-logo">FORZA <span>HORIZON</span></div>
+  <div class="load-track"><div class="load-track-fill" id="load-fill"></div></div>
+  <div class="load-sub">Loading the open world</div>
+</div>
+
+<!-- NAV -->
+<nav id="nav">
+  <a class="nav-logo" href="#">FORZA <em>HORIZON</em></a>
+  <ul class="nav-links">
+    <li><a href="#locations">Worlds</a></li>
+    <li><a href="#cars">Cars</a></li>
+    <li><a href="#festival">Festival</a></li>
+    <li><a href="#seasons">Seasons</a></li>
+  </ul>
+  <a href="#cars" class="nav-btn">Explore Now</a>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <canvas id="hero-canvas"></canvas>
+  <div class="hero-inner">
+    <div class="hero-badge">Forza Horizon · Open World Racing</div>
+    <h1 class="hero-h1">YOUR<br><span class="amber">ROAD.</span><br><span class="outline">YOUR RULES.</span></h1>
+    <p class="hero-sub">Five legendary open worlds. Hundreds of cars. One horizon — stretching as far as your ambition.</p>
+    <div class="hero-ctas">
+      <a href="#locations" class="btn-blaze"><span>Explore Worlds</span></a>
+      <a href="#cars" class="btn-ghost">Browse Cars</a>
+    </div>
+  </div>
+  <div id="speedo-hud">
+    <canvas id="speedo-canvas" width="160" height="160"></canvas>
+    <div class="speedo-label">Scroll Speed</div>
+  </div>
+  <div class="hero-scroll">
+    <div class="scroll-pip"></div>
+    <span>Scroll</span>
+  </div>
+</section>
+
+<!-- RIBBON -->
+<div class="ribbon" aria-hidden="true">
+  <div class="ribbon-inner" id="ribbon-inner"></div>
+</div>
+
+<!-- LOCATIONS -->
+<section id="locations">
+  <div class="loc-head rv">
+    <div>
+      <div class="sec-eye">Open Worlds</div>
+      <h2 class="sec-h2">FIVE ICONS.<br>ONE HORIZON.</h2>
+    </div>
+    <p class="sec-body" style="max-width:340px">Every Forza Horizon drops you into a living, breathing recreation of the world's most breathtaking driving destinations.</p>
+  </div>
+  <div class="loc-grid rv">
+    <!-- UK FH4 -->
+    <div class="loc-card">
+      <div class="loc-bg">
+        <svg style="position:absolute;width:100%;height:100%" viewBox="0 0 600 700" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+          <defs><linearGradient id="uksky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#06111e"/><stop offset="60%" stop-color="#0d1e30"/><stop offset="100%" stop-color="#0a1520"/></linearGradient></defs>
+          <rect width="600" height="700" fill="url(#uksky)"/>
+          <!-- Aurora -->
+          <ellipse cx="300" cy="200" rx="350" ry="120" fill="none" stroke="rgba(0,229,255,0.07)" stroke-width="60"/>
+          <ellipse cx="200" cy="250" rx="250" ry="80" fill="none" stroke="rgba(0,150,200,0.05)" stroke-width="40"/>
+          <!-- Castle on crag -->
+          <polygon points="180,400 240,260 300,400" fill="#06111e"/>
+          <rect x="215" y="250" width="50" height="155" fill="#07131f"/>
+          <rect x="225" y="225" width="30" height="35" fill="#081420"/>
+          <rect x="233" y="205" width="14" height="28" fill="#081420"/>
+          <rect x="215" y="244" width="8" height="9" fill="#060f1c"/>
+          <rect x="229" y="244" width="8" height="9" fill="#060f1c"/>
+          <rect x="243" y="244" width="8" height="9" fill="#060f1c"/>
+          <rect x="257" y="244" width="8" height="9" fill="#060f1c"/>
+          <!-- Trees -->
+          <ellipse cx="80" cy="440" rx="45" ry="65" fill="#050e1a"/>
+          <ellipse cx="380" cy="450" rx="40" ry="60" fill="#040c17"/>
+          <ellipse cx="470" cy="460" rx="55" ry="72" fill="#040b16"/>
+          <ellipse cx="540" cy="480" rx="35" ry="50" fill="#050d19"/>
+          <!-- Fog -->
+          <rect x="0" y="390" width="600" height="310" fill="#07111e"/>
+          <ellipse cx="300" cy="420" rx="380" ry="50" fill="rgba(13,30,50,0.45)"/>
+          <ellipse cx="120" cy="435" rx="200" ry="35" fill="rgba(13,30,50,0.3)"/>
+          <!-- Road -->
+          <path d="M260 700 L230 420 L370 420 L340 700Z" fill="rgba(5,10,20,0.8)"/>
+          <!-- Streetlamps -->
+          <line x1="268" y1="420" x2="268" y2="530" stroke="rgba(0,229,255,0.25)" stroke-width="1.5"/>
+          <circle cx="268" cy="418" r="3.5" fill="rgba(0,229,255,0.7)"/>
+          <ellipse cx="268" cy="440" rx="14" ry="6" fill="rgba(0,229,255,0.07)"/>
+          <line x1="332" y1="420" x2="332" y2="530" stroke="rgba(0,229,255,0.2)" stroke-width="1.5"/>
+          <circle cx="332" cy="418" r="3" fill="rgba(0,229,255,0.55)"/>
+          <!-- Stars -->
+          <circle cx="80" cy="55" r="1.2" fill="rgba(200,210,230,0.55)"/>
+          <circle cx="210" cy="35" r="1" fill="rgba(200,210,230,0.45)"/>
+          <circle cx="390" cy="70" r="1.4" fill="rgba(200,210,230,0.65)"/>
+          <circle cx="510" cy="45" r="1" fill="rgba(200,210,230,0.5)"/>
+          <circle cx="455" cy="95" r="0.8" fill="rgba(200,210,230,0.4)"/>
+          <circle cx="150" cy="110" r="0.9" fill="rgba(200,210,230,0.35)"/>
+          <circle cx="550" cy="80" r="1.1" fill="rgba(200,210,230,0.45)"/>
+          <!-- Moon -->
+          <circle cx="490" cy="75" r="32" fill="rgba(14,30,60,0.15)" stroke="rgba(200,210,230,0.22)" stroke-width="0.8"/>
+        </svg>
+      </div>
+      <div class="loc-overlay"></div>
+      <div class="loc-info">
+        <div class="loc-game">Forza Horizon 4</div>
+        <div class="loc-name">UNITED<br>KINGDOM</div>
+        <div class="loc-desc">Historic Britain with dynamic seasons — from sun-baked summer fields to icy winter lakes.</div>
+      </div>
+      <div class="loc-tag">FH4</div>
+    </div>
+    <!-- Mexico FH5 -->
+    <div class="loc-card">
+      <div class="loc-bg">
+        <svg style="position:absolute;width:100%;height:100%" viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+          <defs><linearGradient id="mxsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0d0400"/><stop offset="50%" stop-color="#200900"/><stop offset="100%" stop-color="#0f0500"/></linearGradient></defs>
+          <rect width="400" height="300" fill="url(#mxsky)"/>
+          <polygon points="0,300 200,35 400,300" fill="#0b0400"/>
+          <polygon points="155,148 200,35 245,148" fill="#150700" opacity=".7"/>
+          <polygon points="175,108 200,35 225,108 218,113 200,102 182,113Z" fill="#1f0c00" opacity=".6"/>
+          <rect x="0" y="240" width="400" height="60" fill="#100500"/>
+          <rect x="45" y="197" width="6" height="52" fill="#0c0400"/>
+          <rect x="32" y="214" width="20" height="5" fill="#0c0400"/>
+          <rect x="316" y="187" width="7" height="62" fill="#0a0300"/>
+          <rect x="303" y="204" width="22" height="5" fill="#0a0300"/>
+          <rect x="338" y="202" width="5" height="42" fill="#0a0300"/>
+          <rect x="338" y="208" width="16" height="4" fill="#0a0300"/>
+          <polygon points="115,240 158,177 200,240" fill="#180900" opacity=".65"/>
+          <rect x="142" y="229" width="32" height="14" fill="#180900" opacity=".65"/>
+          <circle cx="315" cy="58" r="52" fill="rgba(255,107,26,0.14)" stroke="rgba(255,120,30,0.18)" stroke-width="0.5"/>
+          <circle cx="315" cy="58" r="26" fill="rgba(255,150,50,0.18)"/>
+          <rect x="0" y="195" width="400" height="45" fill="rgba(255,90,10,0.04)"/>
+          <circle cx="30" cy="28" r="1" fill="rgba(255,200,100,0.6)"/>
+          <circle cx="108" cy="18" r="1.2" fill="rgba(255,200,100,0.5)"/>
+          <circle cx="355" cy="22" r="1" fill="rgba(255,200,100,0.7)"/>
+          <circle cx="170" cy="60" r="0.8" fill="rgba(255,200,100,0.4)"/>
+        </svg>
+      </div>
+      <div class="loc-overlay"></div>
+      <div class="loc-info">
+        <div class="loc-game">Forza Horizon 5</div>
+        <div class="loc-name">MEXICO</div>
+        <div class="loc-desc">From active volcanoes to tropical coastlines — the largest Horizon world ever built.</div>
+      </div>
+      <div class="loc-tag">FH5</div>
+    </div>
+    <!-- Australia FH3 -->
+    <div class="loc-card">
+      <div class="loc-bg">
+        <svg style="position:absolute;width:100%;height:100%" viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+          <defs><linearGradient id="ausky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#080300"/><stop offset="60%" stop-color="#150900"/><stop offset="100%" stop-color="#0c0500"/></linearGradient></defs>
+          <rect width="400" height="300" fill="url(#ausky)"/>
+          <ellipse cx="200" cy="222" rx="145" ry="62" fill="#0c0500"/>
+          <line x1="58" y1="178" x2="58" y2="264" stroke="#0a0400" stroke-width="3"/>
+          <ellipse cx="58" cy="173" rx="19" ry="26" fill="#090400"/>
+          <line x1="332" y1="183" x2="332" y2="268" stroke="#080300" stroke-width="3"/>
+          <ellipse cx="332" cy="176" rx="21" ry="29" fill="#080300"/>
+          <line x1="353" y1="193" x2="353" y2="268" stroke="#090400" stroke-width="2"/>
+          <ellipse cx="353" cy="188" rx="15" ry="21" fill="#090400"/>
+          <ellipse cx="200" cy="222" rx="85" ry="22" fill="rgba(255,107,26,0.07)"/>
+          <!-- Southern Cross -->
+          <circle cx="302" cy="43" r="2.2" fill="rgba(255,240,200,0.92)"/>
+          <circle cx="315" cy="54" r="1.6" fill="rgba(255,240,200,0.82)"/>
+          <circle cx="297" cy="57" r="1.6" fill="rgba(255,240,200,0.75)"/>
+          <circle cx="311" cy="37" r="1.3" fill="rgba(255,240,200,0.82)"/>
+          <circle cx="100" cy="38" r="1.1" fill="rgba(255,220,150,0.7)"/>
+          <circle cx="185" cy="23" r="1.5" fill="rgba(255,220,150,0.8)"/>
+          <circle cx="268" cy="49" r="1" fill="rgba(255,220,150,0.62)"/>
+          <circle cx="380" cy="28" r="1.2" fill="rgba(255,220,150,0.7)"/>
+          <circle cx="48" cy="68" r="0.8" fill="rgba(255,220,150,0.5)"/>
+        </svg>
+      </div>
+      <div class="loc-overlay"></div>
+      <div class="loc-info">
+        <div class="loc-game">Forza Horizon 3</div>
+        <div class="loc-name">AUSTRALIA</div>
+        <div class="loc-desc">The Outback, Surfer's Paradise, and Rainforest — Australia's raw beauty, unmatched.</div>
+      </div>
+      <div class="loc-tag">FH3</div>
+    </div>
+    <!-- Colorado FH1 -->
+    <div class="loc-card">
+      <div class="loc-bg">
+        <svg style="position:absolute;width:100%;height:100%" viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+          <defs><linearGradient id="cosky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#000810"/><stop offset="60%" stop-color="#00131e"/><stop offset="100%" stop-color="#000c18"/></linearGradient></defs>
+          <rect width="400" height="300" fill="url(#cosky)"/>
+          <polygon points="0,300 58,118 132,202 200,76 282,162 353,108 400,300" fill="#000810"/>
+          <polygon points="183,98 200,76 217,98 211,103 200,92 189,103Z" fill="#001a2e" opacity=".7"/>
+          <polygon points="339,118 353,108 367,118 362,122 353,113 344,122Z" fill="#001a2e" opacity=".65"/>
+          <polygon points="18,262 34,210 50,262" fill="#00060e"/>
+          <polygon points="34,262 50,213 66,262" fill="#000509"/>
+          <polygon points="302,262 318,203 334,262" fill="#00050e"/>
+          <polygon points="318,262 334,208 350,262" fill="#000509"/>
+          <ellipse cx="200" cy="272" rx="104" ry="21" fill="rgba(0,30,50,0.5)"/>
+          <path d="M96 272 Q148 256 200 272 Q252 288 304 272" fill="none" stroke="rgba(0,229,255,0.15)" stroke-width="1.2"/>
+          <circle cx="330" cy="52" r="21" fill="rgba(0,20,50,0.1)" stroke="rgba(150,200,255,0.26)" stroke-width="0.7"/>
+          <circle cx="48" cy="38" r="1.2" fill="rgba(150,200,255,0.72)"/>
+          <circle cx="152" cy="23" r="1" fill="rgba(150,200,255,0.62)"/>
+          <circle cx="282" cy="48" r="1.5" fill="rgba(150,200,255,0.82)"/>
+          <circle cx="362" cy="28" r="1" fill="rgba(150,200,255,0.57)"/>
+          <circle cx="78" cy="72" r="0.8" fill="rgba(150,200,255,0.52)"/>
+        </svg>
+      </div>
+      <div class="loc-overlay"></div>
+      <div class="loc-info">
+        <div class="loc-game">Forza Horizon 1</div>
+        <div class="loc-name">COLORADO</div>
+        <div class="loc-desc">Where it all began — Rocky Mountains, open highways, and the spirit of American freedom.</div>
+      </div>
+      <div class="loc-tag">FH1</div>
+    </div>
+    <!-- Europe FH2 -->
+    <div class="loc-card">
+      <div class="loc-bg">
+        <svg style="position:absolute;width:100%;height:100%" viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+          <defs><linearGradient id="eusky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#06000e"/><stop offset="60%" stop-color="#0d0020"/><stop offset="100%" stop-color="#08001a"/></linearGradient></defs>
+          <rect width="400" height="300" fill="url(#eusky)"/>
+          <path d="M0 198 Q105 158 202 178 Q302 198 400 168 L400 300 L0 300Z" fill="#08001a"/>
+          <path d="M48 218 Q152 198 252 208 Q302 213 352 203" fill="none" stroke="rgba(80,0,120,0.4)" stroke-width="2"/>
+          <path d="M38 235 Q142 215 242 225 Q292 230 362 216" fill="none" stroke="rgba(80,0,120,0.3)" stroke-width="1.5"/>
+          <rect x="128" y="163" width="21" height="31" fill="#0c0022"/>
+          <rect x="153" y="168" width="17" height="26" fill="#0a0020"/>
+          <rect x="173" y="160" width="25" height="34" fill="#0c0022"/>
+          <polygon points="128,163 138.5,148 149,163" fill="#0f0028"/>
+          <polygon points="173,160 185.5,143 198,160" fill="#0f0028"/>
+          <rect x="0" y="240" width="400" height="60" fill="#080018"/>
+          <path d="M0 244 Q52 236 102 244 Q152 252 202 244 Q252 236 302 244 Q352 252 400 244" fill="none" stroke="rgba(120,0,200,0.28)" stroke-width="1.5"/>
+          <circle cx="322" cy="68" r="19" fill="rgba(150,0,255,0.05)" stroke="rgba(200,150,255,0.22)" stroke-width="0.6"/>
+          <path d="M292 248 L328 233 L364 248" fill="rgba(150,0,255,0.04)"/>
+          <circle cx="58" cy="38" r="1.2" fill="rgba(200,150,255,0.62)"/>
+          <circle cx="182" cy="23" r="1" fill="rgba(200,150,255,0.52)"/>
+          <circle cx="302" cy="53" r="1.4" fill="rgba(200,150,255,0.72)"/>
+          <circle cx="372" cy="33" r="0.9" fill="rgba(200,150,255,0.58)"/>
+        </svg>
+      </div>
+      <div class="loc-overlay"></div>
+      <div class="loc-info">
+        <div class="loc-game">Forza Horizon 2</div>
+        <div class="loc-name">SOUTHERN<br>EUROPE</div>
+        <div class="loc-desc">French Riviera and Tuscany — ancient coastal roads and the romance of a European summer.</div>
+      </div>
+      <div class="loc-tag">FH2</div>
+    </div>
+  </div>
+</section>
+
+<!-- CARS -->
+<section id="cars">
+  <div class="cars-head rv">
+    <div class="sec-eye">The Garage</div>
+    <h2 class="sec-h2">MACHINES<br>OF LEGEND</h2>
+    <p class="sec-body" style="margin-top:16px">Over 500 cars meticulously recreated down to every rev of the engine.</p>
+  </div>
+  <div class="cars-grid">
+    <div class="car-card rv" style="transition-delay:.1s">
+      <div class="car-visual">
+        <div class="car-glow" style="background:radial-gradient(ellipse at center,rgba(255,107,26,.2) 0%,transparent 70%);opacity:.5"></div>
+        <svg class="car-svg" viewBox="0 0 340 140" xmlns="http://www.w3.org/2000/svg">
+          <path d="M30 90 L50 60 L80 48 L140 44 L200 44 L240 52 L280 60 L310 75 L310 90Z" fill="rgba(255,107,26,0.88)" stroke="rgba(255,160,60,0.3)" stroke-width="0.5"/>
+          <path d="M80 60 L100 38 L180 35 L220 38 L240 52 L200 44 L140 44Z" fill="rgba(220,80,0,0.92)"/>
+          <path d="M100 58 L112 40 L175 37 L185 40 L175 55Z" fill="rgba(0,229,255,0.12)" stroke="rgba(0,229,255,0.22)" stroke-width="0.5"/>
+          <path d="M185 40 L218 43 L235 52 L200 55Z" fill="rgba(0,229,255,0.08)" stroke="rgba(0,229,255,0.15)" stroke-width="0.5"/>
+          <path d="M30 90 L18 95 L28 96 L40 92Z" fill="#10101a"/>
+          <path d="M295 60 L320 55 L320 60 L295 65Z" fill="rgba(200,60,0,0.92)"/>
+          <path d="M32 72 L50 62 L55 68 L36 78Z" fill="rgba(255,220,150,0.15)" stroke="rgba(255,220,150,0.5)" stroke-width="0.5"/>
+          <line x1="50" y1="65" x2="20" y2="72" stroke="rgba(255,220,150,0.3)" stroke-width="0.5"/>
+          <rect x="295" y="72" width="14" height="12" rx="1" fill="rgba(255,45,45,0.4)" stroke="rgba(255,60,60,0.6)" stroke-width="0.5"/>
+          <circle cx="80" cy="92" r="22" fill="#0a0a0e" stroke="rgba(200,208,220,0.22)" stroke-width="1"/>
+          <circle cx="80" cy="92" r="14" fill="#0f0f18"/>
+          <circle cx="80" cy="92" r="5" fill="rgba(255,107,26,0.72)"/>
+          <line x1="80" y1="78" x2="80" y2="106" stroke="rgba(200,208,220,0.32)" stroke-width="1.5"/>
+          <line x1="66" y1="85" x2="94" y2="99" stroke="rgba(200,208,220,0.32)" stroke-width="1.5"/>
+          <line x1="66" y1="99" x2="94" y2="85" stroke="rgba(200,208,220,0.32)" stroke-width="1.5"/>
+          <circle cx="260" cy="92" r="22" fill="#0a0a0e" stroke="rgba(200,208,220,0.22)" stroke-width="1"/>
+          <circle cx="260" cy="92" r="14" fill="#0f0f18"/>
+          <circle cx="260" cy="92" r="5" fill="rgba(255,107,26,0.72)"/>
+          <line x1="260" y1="78" x2="260" y2="106" stroke="rgba(200,208,220,0.32)" stroke-width="1.5"/>
+          <line x1="246" y1="85" x2="274" y2="99" stroke="rgba(200,208,220,0.32)" stroke-width="1.5"/>
+          <line x1="246" y1="99" x2="274" y2="85" stroke="rgba(200,208,220,0.32)" stroke-width="1.5"/>
+          <ellipse cx="170" cy="116" rx="145" ry="8" fill="rgba(0,0,0,0.4)"/>
+          <line x1="0" y1="70" x2="25" y2="70" stroke="rgba(255,107,26,0.28)" stroke-width="1"/>
+          <line x1="0" y1="78" x2="18" y2="78" stroke="rgba(255,107,26,0.17)" stroke-width="0.8"/>
+        </svg>
+      </div>
+      <div class="car-data">
+        <div class="car-make">Lamborghini</div>
+        <div class="car-name">Huracán STO</div>
+        <div class="car-specs">
+          <div class="spec-block"><div class="spec-val">640</div><div class="spec-key">HP</div></div>
+          <div class="spec-block"><div class="spec-val">2.9s</div><div class="spec-key">0–60</div></div>
+          <div class="spec-block"><div class="spec-val">202</div><div class="spec-key">MPH</div></div>
+        </div>
+        <div class="car-bar"><div class="car-bar-fill" style="width:92%"></div></div>
+      </div>
+    </div>
+    <div class="car-card rv" style="transition-delay:.2s">
+      <div class="car-visual">
+        <div class="car-glow" style="background:radial-gradient(ellipse at center,rgba(0,229,255,.18) 0%,transparent 70%);opacity:.5"></div>
+        <svg class="car-svg" viewBox="0 0 340 140" xmlns="http://www.w3.org/2000/svg">
+          <path d="M35 88 L55 60 L85 46 L160 42 L210 42 L255 50 L295 65 L308 80 L308 88Z" fill="rgba(0,30,80,0.92)" stroke="rgba(0,229,255,0.22)" stroke-width="0.5"/>
+          <path d="M85 58 L105 38 L185 35 L215 40 L235 50 L210 42 L160 42Z" fill="rgba(0,20,60,0.96)"/>
+          <path d="M55 74 L295 74 L295 78 L55 78Z" fill="rgba(0,229,255,0.42)"/>
+          <path d="M105 56 L118 40 L182 37 L192 42 L182 54Z" fill="rgba(0,229,255,0.09)" stroke="rgba(0,229,255,0.22)" stroke-width="0.5"/>
+          <path d="M38 75 L55 62 L60 68 L42 82Z" fill="rgba(0,229,255,0.12)" stroke="rgba(0,229,255,0.42)" stroke-width="0.5"/>
+          <rect x="296" y="72" width="10" height="10" fill="rgba(255,45,45,0.32)" stroke="rgba(255,60,60,0.52)" stroke-width="0.5"/>
+          <path d="M308 82 Q322 80 327 84 Q322 88 308 86Z" fill="rgba(255,107,26,0.22)"/>
+          <circle cx="85" cy="90" r="22" fill="#08080c" stroke="rgba(0,229,255,0.22)" stroke-width="1"/>
+          <circle cx="85" cy="90" r="14" fill="#0c0c18"/>
+          <circle cx="85" cy="90" r="5" fill="rgba(0,229,255,0.62)"/>
+          <line x1="85" y1="76" x2="85" y2="104" stroke="rgba(0,229,255,0.28)" stroke-width="1.5"/>
+          <line x1="71" y1="83" x2="99" y2="97" stroke="rgba(0,229,255,0.28)" stroke-width="1.5"/>
+          <line x1="71" y1="97" x2="99" y2="83" stroke="rgba(0,229,255,0.28)" stroke-width="1.5"/>
+          <circle cx="260" cy="90" r="22" fill="#08080c" stroke="rgba(0,229,255,0.22)" stroke-width="1"/>
+          <circle cx="260" cy="90" r="14" fill="#0c0c18"/>
+          <circle cx="260" cy="90" r="5" fill="rgba(0,229,255,0.62)"/>
+          <line x1="260" y1="76" x2="260" y2="104" stroke="rgba(0,229,255,0.28)" stroke-width="1.5"/>
+          <line x1="246" y1="83" x2="274" y2="97" stroke="rgba(0,229,255,0.28)" stroke-width="1.5"/>
+          <line x1="246" y1="97" x2="274" y2="83" stroke="rgba(0,229,255,0.28)" stroke-width="1.5"/>
+          <ellipse cx="172" cy="114" rx="148" ry="8" fill="rgba(0,0,0,0.4)"/>
+        </svg>
+      </div>
+      <div class="car-data">
+        <div class="car-make">Bugatti</div>
+        <div class="car-name">Chiron Super Sport 300+</div>
+        <div class="car-specs">
+          <div class="spec-block"><div class="spec-val">1578</div><div class="spec-key">HP</div></div>
+          <div class="spec-block"><div class="spec-val">2.4s</div><div class="spec-key">0–60</div></div>
+          <div class="spec-block"><div class="spec-val">304</div><div class="spec-key">MPH</div></div>
+        </div>
+        <div class="car-bar"><div class="car-bar-fill" style="width:100%"></div></div>
+      </div>
+    </div>
+    <div class="car-card rv" style="transition-delay:.3s">
+      <div class="car-visual">
+        <div class="car-glow" style="background:radial-gradient(ellipse at center,rgba(255,45,120,.18) 0%,transparent 70%);opacity:.5"></div>
+        <svg class="car-svg" viewBox="0 0 340 140" xmlns="http://www.w3.org/2000/svg">
+          <path d="M28 92 L50 68 L82 52 L155 46 L210 46 L258 56 L300 70 L312 85 L312 92Z" fill="rgba(28,28,30,0.96)" stroke="rgba(255,45,120,0.22)" stroke-width="0.5"/>
+          <path d="M120 46 L126 46 L126 92 L120 92Z" fill="rgba(255,45,120,0.72)"/>
+          <path d="M186 46 L192 46 L192 92 L186 92Z" fill="rgba(255,45,120,0.72)"/>
+          <path d="M82 66 L106 42 L194 39 L226 46 L248 58 L210 46 L155 46Z" fill="rgba(18,18,20,0.96)"/>
+          <path d="M106 62 L120 42 L190 39 L204 44 L194 60Z" fill="rgba(255,45,120,0.05)" stroke="rgba(255,45,120,0.17)" stroke-width="0.5"/>
+          <path d="M28 92 L14 98 L30 98 L40 94Z" fill="#181818"/>
+          <rect x="36" y="72" width="22" height="5" rx="2" fill="rgba(255,220,150,0.22)" stroke="rgba(255,220,150,0.52)" stroke-width="0.5"/>
+          <rect x="298" y="73" width="12" height="3" rx="1" fill="rgba(255,45,120,0.62)" stroke="rgba(255,45,120,0.82)" stroke-width="0.3"/>
+          <circle cx="82" cy="93" r="22" fill="#08080a" stroke="rgba(255,45,120,0.22)" stroke-width="1"/>
+          <circle cx="82" cy="93" r="14" fill="#121218"/>
+          <circle cx="82" cy="93" r="5" fill="rgba(255,45,120,0.52)"/>
+          <line x1="82" y1="79" x2="82" y2="107" stroke="rgba(255,45,120,0.32)" stroke-width="1.5"/>
+          <line x1="68" y1="86" x2="96" y2="100" stroke="rgba(255,45,120,0.32)" stroke-width="1.5"/>
+          <line x1="68" y1="100" x2="96" y2="86" stroke="rgba(255,45,120,0.32)" stroke-width="1.5"/>
+          <circle cx="264" cy="93" r="22" fill="#08080a" stroke="rgba(255,45,120,0.22)" stroke-width="1"/>
+          <circle cx="264" cy="93" r="14" fill="#121218"/>
+          <circle cx="264" cy="93" r="5" fill="rgba(255,45,120,0.52)"/>
+          <line x1="264" y1="79" x2="264" y2="107" stroke="rgba(255,45,120,0.32)" stroke-width="1.5"/>
+          <line x1="250" y1="86" x2="278" y2="100" stroke="rgba(255,45,120,0.32)" stroke-width="1.5"/>
+          <line x1="250" y1="100" x2="278" y2="86" stroke="rgba(255,45,120,0.32)" stroke-width="1.5"/>
+          <ellipse cx="172" cy="117" rx="148" ry="7" fill="rgba(0,0,0,0.4)"/>
+        </svg>
+      </div>
+      <div class="car-data">
+        <div class="car-make">Ford</div>
+        <div class="car-name">GT Le Mans Edition</div>
+        <div class="car-specs">
+          <div class="spec-block"><div class="spec-val">647</div><div class="spec-key">HP</div></div>
+          <div class="spec-block"><div class="spec-val">3.0s</div><div class="spec-key">0–60</div></div>
+          <div class="spec-block"><div class="spec-val">216</div><div class="spec-key">MPH</div></div>
+        </div>
+        <div class="car-bar"><div class="car-bar-fill" style="width:88%"></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FESTIVAL -->
+<section id="festival">
+  <canvas id="festival-canvas"></canvas>
+  <div class="festival-inner">
+    <div class="festival-left rv-l">
+      <div class="sec-eye">The Event</div>
+      <h2 class="sec-h2">BORN<br><span class="line2">FOR THE<br>FESTIVAL</span></h2>
+      <p class="sec-body">This isn't a race. It's a celebration. Every stunt, every drift, every jump is a performance for a crowd that never sleeps.</p>
+      <div class="festival-features">
+        <div class="feat"><div class="feat-icon"><svg viewBox="0 0 20 20" fill="none"><path d="M10 2L12 8H18L13 12L15 18L10 14L5 18L7 12L2 8H8L10 2Z" stroke="#FF6B1A" stroke-width="1.2" stroke-linejoin="round"/></svg></div><div class="feat-text"><h4>Horizon Story Chapters</h4><p>Cinematic missions across every world</p></div></div>
+        <div class="feat"><div class="feat-icon"><svg viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="8" stroke="#FF6B1A" stroke-width="1.2"/><path d="M10 6V10L13 13" stroke="#FF6B1A" stroke-width="1.2" stroke-linecap="round"/></svg></div><div class="feat-text"><h4>Evolving Seasons</h4><p>The entire world transforms — weekly, dynamically</p></div></div>
+        <div class="feat"><div class="feat-icon"><svg viewBox="0 0 20 20" fill="none"><path d="M3 10C3 10 5 4 10 4C15 4 17 10 17 10C17 10 15 16 10 16C5 16 3 10 3 10Z" stroke="#FF6B1A" stroke-width="1.2"/><circle cx="10" cy="10" r="2.5" stroke="#FF6B1A" stroke-width="1.2"/></svg></div><div class="feat-text"><h4>Open World Co-Op</h4><p>Explore freely with up to 72 players on one map</p></div></div>
+        <div class="feat"><div class="feat-icon"><svg viewBox="0 0 20 20" fill="none"><path d="M4 16L4 8L10 4L16 8L16 16" stroke="#FF6B1A" stroke-width="1.2" stroke-linejoin="round"/><rect x="7" y="12" width="6" height="4" stroke="#FF6B1A" stroke-width="1.2"/></svg></div><div class="feat-text"><h4>EventLab Creator</h4><p>Build and share your own races and stunt tracks</p></div></div>
+      </div>
+    </div>
+    <div class="festival-right rv-r">
+      <canvas id="dial-canvas" width="340" height="340"></canvas>
+    </div>
+  </div>
+</section>
+
+<!-- STATS -->
+<section id="stats-band">
+  <div class="stats-grid rv">
+    <div class="stat-cell"><div class="stat-n" id="sn1">500+</div><div class="stat-l">Cars in Horizon 5</div></div>
+    <div class="stat-cell"><div class="stat-n" id="sn2">104km²</div><div class="stat-l">Open World Size</div></div>
+    <div class="stat-cell"><div class="stat-n" id="sn3">30M+</div><div class="stat-l">Players Worldwide</div></div>
+    <div class="stat-cell"><div class="stat-n" id="sn4">13yrs</div><div class="stat-l">Years of Horizon</div></div>
+  </div>
+</section>
+
+<!-- SEASONS -->
+<section id="seasons">
+  <div class="seasons-head rv">
+    <div class="sec-eye">Dynamic World</div>
+    <h2 class="sec-h2">ONE WORLD,<br>FOUR SEASONS</h2>
+  </div>
+  <div class="seasons-grid">
+    <div class="season-card season-spring rv" style="transition-delay:.1s">
+      <div class="season-icon"><svg width="40" height="40" viewBox="0 0 40 40" fill="none"><circle cx="20" cy="20" r="8" fill="rgba(107,207,110,0.2)" stroke="#6FCF97" stroke-width="1.5"/><path d="M20 4V8M20 32V36M4 20H8M32 20H36" stroke="#6FCF97" stroke-width="1.5" stroke-linecap="round"/><circle cx="20" cy="20" r="14" fill="none" stroke="rgba(107,207,110,0.2)" stroke-width="1"/></svg></div>
+      <div class="season-name">Spring</div>
+      <div class="season-body">Cherry blossoms drift across festival grounds. Roads are clean, grip is perfect — and the sun makes everything feel possible.</div>
+    </div>
+    <div class="season-card season-summer rv" style="transition-delay:.2s">
+      <div class="season-icon"><svg width="40" height="40" viewBox="0 0 40 40" fill="none"><circle cx="20" cy="20" r="8" fill="rgba(255,107,26,0.2)" stroke="#FF6B1A" stroke-width="1.5"/><path d="M20 4V9M20 31V36M4 20H9M31 20H36M7.5 7.5L11 11M29 29L32.5 32.5M32.5 7.5L29 11M11 29L7.5 32.5" stroke="#FF6B1A" stroke-width="1.5" stroke-linecap="round"/></svg></div>
+      <div class="season-name">Summer</div>
+      <div class="season-body">Festival season in full swing. Scorching heat shimmer on tarmac, packed crowds, and neon glow over every corner.</div>
+    </div>
+    <div class="season-card season-autumn rv" style="transition-delay:.3s">
+      <div class="season-icon"><svg width="40" height="40" viewBox="0 0 40 40" fill="none"><path d="M20 8C14 8 8 14 8 20C8 26 14 32 20 32C20 32 26 28 26 20C26 14 22 10 20 8Z" fill="rgba(235,87,87,0.15)" stroke="#EB5757" stroke-width="1.5"/><path d="M20 32C20 32 16 36 12 36" stroke="#EB5757" stroke-width="1.5" stroke-linecap="round"/><path d="M22 18L28 12" stroke="#EB5757" stroke-width="1.5" stroke-linecap="round"/></svg></div>
+      <div class="season-name">Autumn</div>
+      <div class="season-body">Amber and crimson carpets the landscape. Damp roads demand precise inputs. Most beautiful — and most treacherous.</div>
+    </div>
+    <div class="season-card season-winter rv" style="transition-delay:.4s">
+      <div class="season-icon"><svg width="40" height="40" viewBox="0 0 40 40" fill="none"><path d="M20 4V36M4 20H36M8 8L32 32M32 8L8 32" stroke="#00E5FF" stroke-width="1.2" stroke-linecap="round" opacity=".5"/><circle cx="20" cy="20" r="5" fill="rgba(0,229,255,0.2)" stroke="#00E5FF" stroke-width="1.5"/></svg></div>
+      <div class="season-name">Winter</div>
+      <div class="season-body">Frozen lakes become race tracks. Snow-blanketed mountain roads demand mastery. Winter is where legends are made.</div>
+    </div>
+  </div>
+</section>
+
+<!-- QUOTE -->
+<section id="bigquote">
+  <div class="bq-bg"></div>
+  <p class="bq-text rv">"Welcome to <span class="hl-a">HORIZON</span>.<br>The road is yours.<br>Every car. <span class="hl-c">Every corner.</span><br><span class="hl-m">No limits.</span>"</p>
+  <div class="bq-attr rv">The Horizon Festival · Est. 2012</div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-grid">
+    <div class="footer-brand">
+      <h3>FORZA <em>HORIZON</em></h3>
+      <p>The world's greatest open-world racing franchise. From Playground Games and Xbox Game Studios — available on Xbox and PC.</p>
+    </div>
+    <div class="footer-col"><h4>The Series</h4><ul><li>Forza Horizon 1</li><li>Forza Horizon 2</li><li>Forza Horizon 3</li><li>Forza Horizon 4</li><li>Forza Horizon 5</li></ul></div>
+    <div class="footer-col"><h4>Game Modes</h4><ul><li>Open World</li><li>Horizon Story</li><li>EventLab</li><li>Ranked Racing</li><li>Forzathon Live</li></ul></div>
+    <div class="footer-col"><h4>Play Now</h4><ul><li>Xbox Series X|S</li><li>Xbox One</li><li>Windows PC</li><li>Xbox Game Pass</li><li>Steam</li></ul></div>
+  </div>
+  <div class="footer-bottom">
+    <div class="footer-copy">© Xbox Game Studios · Playground Games · Forza Horizon Franchise</div>
+    <div class="footer-tagline">The Open Road Awaits</div>
+  </div>
+</footer>
+
+<script>
+// ── CURSOR ──
+const cur=document.getElementById('cur'),curT=document.getElementById('cur-trail');
+let mx=0,my=0;
+document.addEventListener('mousemove',e=>{
+  mx=e.clientX;my=e.clientY;
+  cur.style.left=mx+'px';cur.style.top=my+'px';
+  setTimeout(()=>{curT.style.left=mx+'px';curT.style.top=my+'px';},90);
+});
+document.addEventListener('mousedown',()=>{cur.style.transform='translate(-50%,-50%) scale(1.8)';cur.style.background='var(--cyan)';});
+document.addEventListener('mouseup',()=>{cur.style.transform='translate(-50%,-50%) scale(1)';cur.style.background='var(--amber)';});
+
+// ── LOADER — runs on DOMContentLoaded, max 2.5s ──
+(function(){
+  const fill=document.getElementById('load-fill');
+  const loader=document.getElementById('loader');
+  let pct=0;
+  const iv=setInterval(()=>{
+    pct=Math.min(pct+(Math.random()*8+4),100);
+    fill.style.width=pct+'%';
+    if(pct>=100){
+      clearInterval(iv);
+      setTimeout(()=>loader.classList.add('gone'),400);
+    }
+  },60);
+  // Hard-cap: dismiss after 2.5s no matter what
+  setTimeout(()=>{ clearInterval(iv); fill.style.width='100%'; loader.classList.add('gone'); },2500);
+})();
+
+// ── NAV ──
+window.addEventListener('scroll',()=>document.getElementById('nav').classList.toggle('solid',window.scrollY>60));
+
+// ── RIBBON ──
+const items=['FREE ROAM','OPEN WORLD','500+ CARS','DYNAMIC SEASONS','FESTIVAL LIFE','FORZA HORIZON','4K VISUALS','OPEN ROAD','HORIZON 5'];
+const ri=document.getElementById('ribbon-inner');
+const dbl=[...items,...items];
+ri.innerHTML=dbl.map(t=>`<span class="ribbon-item">${t} <span style="color:rgba(0,0,0,.4)">✦</span></span>`).join('');
+
+// ── HERO CANVAS ──
+(function(){
+  const c=document.getElementById('hero-canvas');
+  if(!c)return;
+  const ctx=c.getContext('2d');
+  function sz(){c.width=c.offsetWidth||window.innerWidth;c.height=c.offsetHeight||window.innerHeight;}
+  sz();
+  window.addEventListener('resize',sz);
+
+  const pts=[];
+  for(let i=0;i<160;i++){
+    pts.push({
+      x:Math.random()*(c.width||1200),y:Math.random()*(c.height||800),
+      len:5+Math.random()*70,spd:1.5+Math.random()*3.5,
+      op:Math.random()*.45+.05,
+      type:Math.random()>.82?'spark':Math.random()>.55?'star':'line',
+      color:Math.random()>.88?'#FF6B1A':Math.random()>.72?'#00E5FF':'rgba(200,208,220,',
+      size:Math.random()*1.4+.3
+    });
+  }
+  let t=0;
+  function draw(){
+    const W=c.width||1200,H=c.height||800;
+    ctx.clearRect(0,0,W,H);
+    t+=.007;
+    // Sky
+    const sky=ctx.createLinearGradient(0,0,0,H*.65);
+    sky.addColorStop(0,'rgba(4,4,8,1)');
+    sky.addColorStop(1,'rgba(4,4,8,0)');
+    ctx.fillStyle=sky;ctx.fillRect(0,0,W,H*.65);
+    // Horizon glow
+    const hg=ctx.createRadialGradient(W/2,H*.54,0,W/2,H*.54,W*.55);
+    hg.addColorStop(0,'rgba(255,107,26,.13)');
+    hg.addColorStop(.5,'rgba(255,107,26,.04)');
+    hg.addColorStop(1,'transparent');
+    ctx.fillStyle=hg;ctx.fillRect(0,0,W,H);
+    // Road
+    const rd=ctx.createLinearGradient(0,H*.5,0,H);
+    rd.addColorStop(0,'rgba(16,16,20,0)');
+    rd.addColorStop(1,'rgba(16,16,20,.96)');
+    ctx.fillStyle=rd;ctx.fillRect(0,H*.46,W,H*.54);
+    // Road dashes
+    const vp={x:W/2,y:H*.48};
+    ctx.strokeStyle='rgba(255,200,100,.13)';ctx.lineWidth=1;
+    for(let d=0;d<8;d++){
+      const p=(d/8+(t*.14%1)*.8)%1;
+      const y1=vp.y+p*(H-vp.y)*.9;
+      const y2=vp.y+(p+.065)*(H-vp.y)*.9;
+      const x1=vp.x+(y1-vp.y)*.018;
+      const x2=vp.x+(y2-vp.y)*.02;
+      ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+    }
+    // Particles
+    pts.forEach(p=>{
+      const W2=c.width||1200,H2=c.height||800;
+      if(p.type==='line'){
+        ctx.save();ctx.globalAlpha=p.opacity;
+        ctx.strokeStyle=p.color.startsWith('#')?p.color:p.color+p.opacity+')';
+        ctx.lineWidth=p.size;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x-p.len,p.y);ctx.stroke();ctx.restore();
+        p.x+=p.spd;if(p.x>W2+p.len){p.x=-p.len;p.y=Math.random()*H2*.62;}
+      } else if(p.type==='star'){
+        ctx.save();ctx.globalAlpha=p.opacity*(0.5+0.5*Math.sin(t*2+p.x));
+        ctx.fillStyle=p.color.startsWith('#')?p.color:'rgba(200,208,220,.8)';
+        ctx.beginPath();ctx.arc(p.x,p.y,p.size*.55,0,Math.PI*2);ctx.fill();ctx.restore();
+      } else {
+        ctx.save();ctx.globalAlpha=p.opacity*(0.3+0.7*Math.sin(t*4+p.y));
+        ctx.fillStyle='rgba(255,140,40,.9)';ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,Math.PI*2);ctx.fill();ctx.restore();
+        p.y+=p.spd*.45;p.x+=(Math.random()-.5)*1.8;
+        if(p.y>H2){p.y=H2*.52+Math.random()*H2*.28;p.x=Math.random()*W2;}
+      }
+    });
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// ── SPEEDOMETER ──
+(function(){
+  const sc=document.getElementById('speedo-canvas');
+  if(!sc)return;
+  const ctx=sc.getContext('2d');
+  let needle=0,scrollSpd=0,lastSc=0;
+  window.addEventListener('scroll',()=>{
+    const s=window.scrollY;
+    scrollSpd=Math.min(Math.abs(s-lastSc)/10,1);
+    lastSc=s;
+    setTimeout(()=>{scrollSpd*=.5;},120);
+  });
+  function draw(n){
+    const W=160,H=160,cx=80,cy=80,r=60;
+    ctx.clearRect(0,0,W,H);
+    // Track
+    ctx.beginPath();ctx.arc(cx,cy,r-8,Math.PI*.75,Math.PI*.25,false);
+    ctx.strokeStyle='rgba(255,255,255,.08)';ctx.lineWidth=10;ctx.stroke();
+    // Fill
+    if(n>0.01){
+      ctx.beginPath();ctx.arc(cx,cy,r-8,Math.PI*.75,Math.PI*.75+n*Math.PI*1.5,false);
+      const g=ctx.createLinearGradient(cx-r,cy,cx+r,cy);
+      g.addColorStop(0,'#00E5FF');g.addColorStop(.5,'#FF6B1A');g.addColorStop(1,'#FF2D78');
+      ctx.strokeStyle=g;ctx.lineWidth=10;ctx.stroke();
+    }
+    // Ticks
+    for(let i=0;i<=10;i++){
+      const a=Math.PI*.75+i*(Math.PI*1.5/10);
+      ctx.beginPath();
+      ctx.moveTo(cx+Math.cos(a)*(r-18),cy+Math.sin(a)*(r-18));
+      ctx.lineTo(cx+Math.cos(a)*(r-24),cy+Math.sin(a)*(r-24));
+      ctx.strokeStyle=i%5===0?'rgba(255,255,255,.55)':'rgba(255,255,255,.22)';
+      ctx.lineWidth=i%5===0?2:1;ctx.stroke();
+    }
+    // Outer ring
+    ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);
+    ctx.strokeStyle='rgba(255,255,255,.06)';ctx.lineWidth=1;ctx.stroke();
+    // Center glow
+    const gl=ctx.createRadialGradient(cx,cy,0,cx,cy,22);
+    gl.addColorStop(0,'rgba(255,107,26,.28)');gl.addColorStop(1,'transparent');
+    ctx.fillStyle=gl;ctx.beginPath();ctx.arc(cx,cy,22,0,Math.PI*2);ctx.fill();
+    // Needle
+    const na=Math.PI*.75+n*Math.PI*1.5;
+    ctx.save();ctx.translate(cx,cy);ctx.rotate(na);
+    ctx.beginPath();ctx.moveTo(0,5);ctx.lineTo(0,-44);
+    ctx.strokeStyle='rgba(255,107,26,1)';ctx.lineWidth=2;ctx.lineCap='round';ctx.stroke();
+    ctx.restore();
+    // Center dot
+    ctx.beginPath();ctx.arc(cx,cy,5,0,Math.PI*2);ctx.fillStyle='#FF6B1A';ctx.fill();
+  }
+  function loop(){needle+=(scrollSpd-needle)*.1;draw(needle);requestAnimationFrame(loop);}
+  loop();
+})();
+
+// ── FESTIVAL CANVAS ──
+(function(){
+  const c=document.getElementById('festival-canvas');
+  if(!c)return;
+  const ctx=c.getContext('2d');
+  function sz(){c.width=c.offsetWidth||1200;c.height=c.offsetHeight||600;}
+  sz();window.addEventListener('resize',sz);
+  const cols=['rgba(255,107,26,','rgba(0,229,255,','rgba(255,45,120,'];
+  const pts=[];
+  for(let i=0;i<100;i++)pts.push({x:Math.random()*1200,y:Math.random()*600,vx:(Math.random()-.5)*.55,vy:(Math.random()-.5)*.55,r:Math.random()*2+.4,col:cols[Math.floor(Math.random()*cols.length)],op:Math.random()*.35+.05});
+  let t=0;
+  function draw(){
+    const W=c.width||1200,H=c.height||600;
+    ctx.clearRect(0,0,W,H);t+=.004;
+    pts.forEach(p=>{
+      p.x+=p.vx;p.y+=p.vy;
+      if(p.x<0)p.x=W;if(p.x>W)p.x=0;if(p.y<0)p.y=H;if(p.y>H)p.y=0;
+      ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      ctx.fillStyle=p.col+(p.op*(0.5+0.5*Math.sin(t*2+p.x*.01)))+')';ctx.fill();
+    });
+    ctx.lineWidth=.35;
+    for(let i=0;i<pts.length;i++)for(let j=i+1;j<pts.length;j++){
+      const dx=pts[i].x-pts[j].x,dy=pts[i].y-pts[j].y,d=Math.sqrt(dx*dx+dy*dy);
+      if(d<75){ctx.beginPath();ctx.moveTo(pts[i].x,pts[i].y);ctx.lineTo(pts[j].x,pts[j].y);ctx.strokeStyle=pts[i].col+(0.055*(1-d/75))+')';ctx.stroke();}
+    }
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// ── DIAL ──
+(function(){
+  const c=document.getElementById('dial-canvas');
+  if(!c)return;
+  const ctx=c.getContext('2d');
+  const W=340,H=340,cx=170,cy=170;
+  const rings=[{r:148,speed:.007,color:'rgba(255,107,26,',dashes:12},{r:126,speed:-.011,color:'rgba(0,229,255,',dashes:8},{r:100,speed:.017,color:'rgba(255,45,120,',dashes:6}];
+  let t=0;
+  function draw(){
+    ctx.clearRect(0,0,W,H);t++;
+    // Outer glow
+    const og=ctx.createRadialGradient(cx,cy,70,cx,cy,160);
+    og.addColorStop(0,'rgba(255,107,26,.1)');og.addColorStop(.5,'rgba(0,229,255,.06)');og.addColorStop(1,'transparent');
+    ctx.fillStyle=og;ctx.beginPath();ctx.arc(cx,cy,160,0,Math.PI*2);ctx.fill();
+    // Rings
+    rings.forEach(ring=>{
+      ctx.save();ctx.translate(cx,cy);ctx.rotate(t*ring.speed);
+      const step=Math.PI*2/ring.dashes;
+      for(let i=0;i<ring.dashes;i++){
+        ctx.beginPath();ctx.arc(0,0,ring.r,i*step,i*step+step*.58);
+        ctx.strokeStyle=ring.color+(0.18+0.28*Math.sin(t*.04+i))+')';
+        ctx.lineWidth=3;ctx.stroke();
+      }
+      ctx.restore();
+    });
+    // Center fill
+    const cg=ctx.createRadialGradient(cx,cy,0,cx,cy,80);
+    cg.addColorStop(0,'#1A1C24');cg.addColorStop(1,'#0C0C0E');
+    ctx.fillStyle=cg;ctx.beginPath();ctx.arc(cx,cy,80,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.arc(cx,cy,80,0,Math.PI*2);
+    ctx.strokeStyle='rgba(255,107,26,.22)';ctx.lineWidth=1;ctx.stroke();
+    // Text
+    ctx.fillStyle='rgba(240,242,245,1)';
+    ctx.font='bold 46px "Barlow Condensed",sans-serif';
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText('FH',cx,cy-9);
+    ctx.fillStyle='rgba(255,107,26,1)';
+    ctx.font='bold 14px "Barlow Condensed",sans-serif';
+    ctx.fillText('HORIZON',cx,cy+22);
+    // Orbiting dots
+    for(let i=0;i<6;i++){
+      const a=t*.019+i*(Math.PI*2/6);
+      const ox=cx+Math.cos(a)*158,oy=cy+Math.sin(a)*158;
+      ctx.beginPath();ctx.arc(ox,oy,3,0,Math.PI*2);
+      ctx.fillStyle=i%3===0?'rgba(255,107,26,.85)':i%3===1?'rgba(0,229,255,.85)':'rgba(255,45,120,.85)';
+      ctx.fill();
+    }
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// ── 3D TILT ──
+document.querySelectorAll('.loc-card,.car-card,.season-card').forEach(card=>{
+  card.addEventListener('mousemove',e=>{
+    const r=card.getBoundingClientRect();
+    const x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;
+    card.style.transform=`perspective(900px) rotateY(${x*13}deg) rotateX(${-y*9}deg) scale(1.03)`;
+    card.style.transition='transform .1s ease';
+  });
+  card.addEventListener('mouseleave',()=>{
+    card.style.transform='';
+    card.style.transition='transform .5s cubic-bezier(.16,1,.3,1),box-shadow .5s,border-color .4s,background .4s';
+  });
+});
+
+// ── SCROLL REVEAL ──
+const obs=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting)e.target.classList.add('on');}),{threshold:.08,rootMargin:'0px 0px -40px 0px'});
+document.querySelectorAll('.rv,.rv-l,.rv-r').forEach(el=>obs.observe(el));
+
+// ── HERO PARALLAX ──
+window.addEventListener('scroll',()=>{
+  const s=window.scrollY,hi=document.querySelector('.hero-inner');
+  if(hi&&s<window.innerHeight){hi.style.transform=`translateY(${s*.18}px)`;hi.style.opacity=Math.max(0,1-(s/(window.innerHeight*.72)));}
+});
+</script>
+</body>
+</html>
